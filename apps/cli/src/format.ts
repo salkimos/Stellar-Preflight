@@ -1,4 +1,4 @@
-import type { PreflightResult, Severity, BatchResult } from "@stellar-preflight/sdk";
+import type { PreflightResult, Severity, BatchResult } from "stellar-preflight";
 
 const COLORS = { READY: 32, WARNING: 33, BLOCKED: 31 } as const;
 const MARK: Record<Severity, string> = { blocking: "x", warning: "!", info: "-" };

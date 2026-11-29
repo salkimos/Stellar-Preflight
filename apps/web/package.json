@@ -9,7 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@stellar-preflight/sdk": "workspace:*"
+    "stellar-preflight": "workspace:*"
   },
   "devDependencies": {
     "vite": "^7.3.7"

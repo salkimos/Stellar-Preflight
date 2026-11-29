@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { parseArgs } from "node:util";
 import { readFileSync, writeFileSync } from "node:fs";
-import { preflight, preflightBatch, parsePaymentsCsv, batchToCsv, type PreflightResult } from "@stellar-preflight/sdk";
+import { preflight, preflightBatch, parsePaymentsCsv, batchToCsv, type PreflightResult } from "stellar-preflight";
 import { format, formatBatch } from "./format.ts";
 
 const USAGE = `usage: stellar-preflight --to <address> --asset <asset> --amount <n> [options]

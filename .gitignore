@@ -6,3 +6,7 @@ dist/
 .DS_Store
 *.log
 target/
+
+# build output of published packages
+packages/sdk/dist/
+apps/cli/dist/

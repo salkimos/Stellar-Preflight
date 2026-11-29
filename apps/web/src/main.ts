@@ -1,4 +1,4 @@
-import { preflight, preflightBatch, parsePaymentsCsv, batchToCsv, type PreflightInput, type PreflightResult, type BatchResult } from "@stellar-preflight/sdk";
+import { preflight, preflightBatch, parsePaymentsCsv, batchToCsv, type PreflightInput, type PreflightResult, type BatchResult } from "stellar-preflight";
 import sampleCsv from "../../../examples/payouts-testnet.csv?raw";
 import fixtures from "../../../examples/testnet.json" with { type: "json" };
 

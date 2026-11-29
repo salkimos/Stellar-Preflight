@@ -43,7 +43,12 @@ Every issue has a stable code. See [docs/codes.md](docs/codes.md) for the full l
 
 ## Use it
 
-Requires Node 22.18 or newer and pnpm.
+```sh
+npm install stellar-preflight          # SDK
+npx stellar-preflight-cli --help       # CLI
+```
+
+To work on the repository itself you need Node 22.18 or newer and pnpm.
 
 ```sh
 pnpm install
@@ -63,7 +68,7 @@ Exit code is 0 for ready, 1 for blocked, 2 for bad input or a network error.
 **SDK**
 
 ```ts
-import { preflight } from "@stellar-preflight/sdk";
+import { preflight } from "stellar-preflight";
 
 const result = await preflight({
   network: "testnet",
@@ -102,7 +107,7 @@ looked up once per batch, and checks run four at a time to stay within public
 RPC limits. Up to 1000 payments per batch.
 
 ```ts
-import { preflightBatch, parsePaymentsCsv, batchToCsv } from "@stellar-preflight/sdk";
+import { preflightBatch, parsePaymentsCsv, batchToCsv } from "stellar-preflight";
 
 const { payments } = parsePaymentsCsv(csvText, "testnet");
 const batch = await preflightBatch(payments);

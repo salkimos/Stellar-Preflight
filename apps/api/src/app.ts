@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { preflight, preflightBatch, BATCH_LIMIT, type PreflightInput, type PreflightOptions, type BatchOptions } from "@stellar-preflight/sdk";
+import { preflight, preflightBatch, BATCH_LIMIT, type PreflightInput, type PreflightOptions, type BatchOptions } from "stellar-preflight";
 
 const MAX_BODY = 16 * 1024;
 const MAX_BATCH_BODY = 1024 * 1024;

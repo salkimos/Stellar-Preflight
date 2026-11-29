@@ -1,16 +1,53 @@
 {
-  "name": "@stellar-preflight/sdk",
-  "version": "0.0.0",
-  "private": true,
+  "name": "stellar-preflight",
+  "version": "0.2.0",
+  "private": false,
   "type": "module",
   "scripts": {
     "test": "node --test test/*.test.ts",
-    "test:live": "PREFLIGHT_LIVE=1 node --test --test-concurrency=4 test/testnet.test.ts"
+    "test:live": "PREFLIGHT_LIVE=1 node --test --test-concurrency=4 test/testnet.test.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "prepack": "pnpm build"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "^17.2.1"
   },
   "exports": {
     ".": "./src/index.ts"
+  },
+  "description": "Check whether a Stellar payment can succeed before you send it: recipient, sender, trustlines, SAC and SEP-41 tokens.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/salkimos/Stellar-Preflight.git",
+    "directory": "packages/sdk"
+  },
+  "homepage": "https://github.com/salkimos/Stellar-Preflight#readme",
+  "bugs": "https://github.com/salkimos/Stellar-Preflight/issues",
+  "keywords": [
+    "stellar",
+    "soroban",
+    "payments",
+    "trustline",
+    "sep-41",
+    "preflight"
+  ],
+  "publishConfig": {
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "import": "./dist/index.js"
+      }
+    },
+    "types": "./dist/index.d.ts",
+    "access": "public"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
   }
 }

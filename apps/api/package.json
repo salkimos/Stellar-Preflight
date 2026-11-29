@@ -8,6 +8,6 @@
     "test": "node --test test/*.test.ts"
   },
   "dependencies": {
-    "@stellar-preflight/sdk": "workspace:*"
+    "stellar-preflight": "workspace:*"
   }
 }

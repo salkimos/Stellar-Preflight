@@ -17,19 +17,19 @@ importers:
 
   apps/api:
     dependencies:
-      '@stellar-preflight/sdk':
+      stellar-preflight:
         specifier: workspace:*
         version: link:../../packages/sdk
 
   apps/cli:
     dependencies:
-      '@stellar-preflight/sdk':
-        specifier: workspace:*
+      stellar-preflight:
+        specifier: workspace:^
         version: link:../../packages/sdk
 
   apps/web:
     dependencies:
-      '@stellar-preflight/sdk':
+      stellar-preflight:
         specifier: workspace:*
         version: link:../../packages/sdk
     devDependencies:
