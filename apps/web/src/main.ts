@@ -95,7 +95,9 @@ function render(r: PreflightResult) {
 async function check() {
   const input = read();
   const rpcUrl = (field("rpc").value.trim() || undefined);
-  history.replaceState(null, "", "?" + new URLSearchParams(input as unknown as Record<string, string>));
+  const params = new URLSearchParams(input as unknown as Record<string, string>);
+  if (rpcUrl) params.set("rpc", rpcUrl);
+  history.replaceState(null, "", "?" + params);
   run.disabled = true;
   busy.hidden = false;
   try {
@@ -130,6 +132,7 @@ form.addEventListener("input", (e) => { if (e.target !== example) example.value 
 const q = new URLSearchParams(location.search);
 if (q.get("recipient")) {
   fill(Object.fromEntries(q) as Partial<PreflightInput>);
+  field("rpc").value = q.get("rpc") ?? "";
   check();
 }
 
@@ -258,3 +261,10 @@ connectBtn.addEventListener("click", async () => {
     connectBtn.disabled = false;
   }
 });
+
+// #sample runs the bundled testnet payout list, so the batch view has a link.
+if (location.hash === "#sample") {
+  $("batch-sample").click();
+  batchRun.click();
+  $("batch").scrollIntoView();
+}
