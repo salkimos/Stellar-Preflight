@@ -138,7 +138,9 @@ against your own account.
 https://salkimos.github.io/Stellar-Preflight/send.html. It runs preflight with
 the connected wallet as the sender, refuses to continue on `BLOCKED`, then
 builds the transaction the result's `route` asks for (payment, createAccount,
-or a token contract `transfer`), asks the wallet to sign and submits it.
+or a token contract `transfer`), asks the wallet to sign and submits it. A payment sent through it with
+Freighter on testnet:
+[ac4f9d66…8373](https://stellar.expert/explorer/testnet/tx/ac4f9d66c62d924ed2bc9146eb415dc3ade7783b66763235b57f9a943b1a8373).
 
 Mainnet works with any Stellar RPC: pass `--rpc`, `rpcUrl`, or set
 `MAINNET_RPC_URL` for the API. Testnet uses `https://soroban-testnet.stellar.org`
@@ -170,6 +172,8 @@ Taken against testnet with the scenarios below (the federation example runs on m
 | Web, batch check of a payout list | [web-batch.png](docs/screenshots/web-batch.png) |
 | Web, wallet connection | [web-wallet-connect.jpg](docs/screenshots/web-wallet-connect.jpg) |
 | Web, send example | [web-send-example.png](docs/screenshots/web-send-example.png) |
+| Send example, BLOCKED: sending refused | [send-blocked-refused.png](docs/screenshots/send-blocked-refused.png) |
+| Send example, READY: signed with Freighter and sent | [send-ready-sent.png](docs/screenshots/send-ready-sent.png) |
 | CLI, sender checks | [cli-sender.png](docs/screenshots/cli-sender.png) |
 | CLI, federation and archived state | [cli-federation-archived.png](docs/screenshots/cli-federation-archived.png) |
 | CLI, batch | [cli-batch.png](docs/screenshots/cli-batch.png) |
