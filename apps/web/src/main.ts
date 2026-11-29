@@ -1,4 +1,5 @@
-import { preflight, type PreflightInput, type PreflightResult } from "@stellar-preflight/sdk";
+import { preflight, preflightBatch, parsePaymentsCsv, batchToCsv, type PreflightInput, type PreflightResult, type BatchResult } from "@stellar-preflight/sdk";
+import sampleCsv from "../../../examples/payouts-testnet.csv?raw";
 import fixtures from "../../../examples/testnet.json" with { type: "json" };
 
 type Scenario = PreflightInput & { name: string; expect: string; rpcUrl?: string };
@@ -130,3 +131,103 @@ if (q.get("recipient")) {
   fill(Object.fromEntries(q) as Partial<PreflightInput>);
   check();
 }
+
+// ---- batch ----
+
+const csvText = $<HTMLTextAreaElement>("csv-text");
+const batchRun = $<HTMLButtonElement>("batch-run");
+const batchBusy = $<HTMLElement>("batch-busy");
+const batchOut = $<HTMLElement>("batch-result");
+const shorten = (s: string) => (s.length > 16 ? `${s.slice(0, 6)}…${s.slice(-4)}` : s);
+const assetShort = (a: string) => (a.includes(":") ? `${a.split(":")[0]}:${shorten(a.split(":")[1])}` : shorten(a));
+
+$<HTMLInputElement>("csv-file").addEventListener("change", async (e) => {
+  const f = (e.target as HTMLInputElement).files?.[0];
+  if (f) csvText.value = await f.text();
+});
+
+$("batch-sample").addEventListener("click", () => {
+  csvText.value = sampleCsv;
+  network.value = "testnet";
+  syncRpc();
+});
+
+function download(name: string, text: string) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type: "text/csv" }));
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function renderBatch(b: BatchResult, lineErrors: { line: number; error: string }[]) {
+  batchOut.replaceChildren();
+  const s = b.summary;
+  batchOut.append(el("div", "counts", `${s.total} payments: ${s.ready} ready, ${s.warning} warning, ${s.blocked} blocked${s.failed ? `, ${s.failed} failed` : ""}`));
+  for (const e of lineErrors) batchOut.append(el("div", "row-errors", `line ${e.line}: ${e.error}`));
+
+  if (s.issues.length) {
+    const ul = el("ul", "groups");
+    for (const i of s.issues) ul.append(el("li", "", `${String(i.rows).padStart(3, " ")}  ${i.code}`));
+    batchOut.append(ul);
+  }
+
+  const table = el("table");
+  const head = el("tr");
+  for (const h of ["#", "recipient", "asset", "amount", "status", "issue"]) head.append(el("th", "", h));
+  table.append(head);
+  for (const row of b.rows) {
+    const tr = el("tr");
+    const status = "error" in row ? "ERROR" : row.result.status;
+    const first = "error" in row ? row.error : row.result.issues.find((i) => i.severity !== "info")?.message ?? "";
+    tr.append(
+      el("td", "", String(row.index + 1)),
+      el("td", "", shorten(row.input.recipient)),
+      el("td", "", assetShort(row.input.asset)),
+      el("td", "", row.input.amount),
+      el("td", status, status),
+      el("td", "msg", first),
+    );
+    tr.title = row.input.recipient;
+    table.append(tr);
+  }
+  const wrap = el("div", "table-wrap");
+  wrap.append(table);
+  batchOut.append(wrap);
+
+  const actions = el("div", "actions batch-actions");
+  const csvBtn = el("button", "secondary", "Download results CSV") as HTMLButtonElement;
+  csvBtn.type = "button";
+  csvBtn.onclick = () => download("preflight-results.csv", batchToCsv(b));
+  const jsonBtn = el("button", "secondary", "Download JSON") as HTMLButtonElement;
+  jsonBtn.type = "button";
+  jsonBtn.onclick = () => download("preflight-results.json", JSON.stringify(b, null, 2));
+  actions.append(csvBtn, jsonBtn);
+  batchOut.append(actions);
+  batchOut.hidden = false;
+}
+
+batchRun.addEventListener("click", async () => {
+  const net = network.value as PreflightInput["network"];
+  const { payments, errors } = parsePaymentsCsv(csvText.value, net);
+  if (!payments.length) {
+    batchOut.replaceChildren(el("p", "error", errors[0]?.error ?? "no payments found"));
+    batchOut.hidden = false;
+    return;
+  }
+  batchRun.disabled = true;
+  batchBusy.hidden = false;
+  try {
+    const b = await preflightBatch(payments, {
+      rpcUrl: field("rpc").value.trim() || undefined,
+      onProgress: (d, t) => { batchBusy.textContent = `checking ${d}/${t}…`; },
+    });
+    renderBatch(b, errors);
+  } catch (e) {
+    batchOut.replaceChildren(el("p", "error", (e as Error).message));
+    batchOut.hidden = false;
+  } finally {
+    batchRun.disabled = false;
+    batchBusy.hidden = true;
+  }
+});

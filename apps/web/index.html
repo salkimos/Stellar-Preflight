@@ -55,6 +55,22 @@
 
     <section id="result" hidden></section>
 
+    <section id="batch">
+      <h2>batch</h2>
+      <p class="muted">Check a whole payout list at once. CSV with a header row: <code>recipient,asset,amount</code>, optional <code>from</code>; other columns are ignored. Uses the network above.</p>
+      <div class="row">
+        <label for="csv-file">csv file</label>
+        <input id="csv-file" type="file" accept=".csv,text/csv">
+      </div>
+      <textarea id="csv-text" rows="6" placeholder="recipient,asset,amount&#10;G...,XLM,10"></textarea>
+      <div class="actions batch-actions">
+        <button type="button" id="batch-run">Check list</button>
+        <button type="button" id="batch-sample" class="secondary">Load testnet sample</button>
+        <span id="batch-busy" class="muted" hidden></span>
+      </div>
+      <div id="batch-result" hidden></div>
+    </section>
+
     <footer class="muted">
       Checks recipient and sender accounts, trustlines, authorization, capacity, federation addresses, archived contracts, SAC and SEP-41 tokens.
       <a href="https://github.com/salkimos/Stellar-Preflight">source</a>

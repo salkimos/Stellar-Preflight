@@ -87,6 +87,32 @@ curl -X POST localhost:8787/preflight \
 
 The response body is the same result object the SDK returns.
 
+**Batch (payout lists)**
+
+```sh
+pnpm preflight --csv examples/payouts-testnet.csv --out results.csv
+curl -X POST localhost:8787/preflight/batch \
+  -d '{"network":"testnet","payments":[{"recipient":"G...","asset":"XLM","amount":"10"}]}'
+```
+
+The CSV needs a header with `recipient`, `asset` and `amount`, and optionally
+`from`; other columns are ignored. Results come back in input order with a
+summary grouped by issue. Issuers, asset contracts and token metadata are
+looked up once per batch, and checks run four at a time to stay within public
+RPC limits. Up to 1000 payments per batch.
+
+```ts
+import { preflightBatch, parsePaymentsCsv, batchToCsv } from "@stellar-preflight/sdk";
+
+const { payments } = parsePaymentsCsv(csvText, "testnet");
+const batch = await preflightBatch(payments);
+console.log(batch.summary); // { total, ready, warning, blocked, failed, issues: [{ code, rows }] }
+```
+
+The sample list [examples/payouts-testnet.csv](examples/payouts-testnet.csv)
+has 14 testnet payments; its results are in
+[examples/payouts-testnet-results.csv](examples/payouts-testnet-results.csv).
+
 **Web demo**
 
 ```sh
@@ -94,7 +120,9 @@ pnpm web            # http://localhost:5178
 ```
 
 Pick one of the testnet examples, or enter your own values. Every check gets a
-shareable link with the inputs in the URL.
+shareable link with the inputs in the URL. The batch section takes a CSV file
+(or "Load testnet sample"), shows a results table and summary, and exports the
+results as CSV or JSON.
 
 Mainnet works with any Stellar RPC: pass `--rpc`, `rpcUrl`, or set
 `MAINNET_RPC_URL` for the API. Testnet uses `https://soroban-testnet.stellar.org`

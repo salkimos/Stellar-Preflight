@@ -14,6 +14,10 @@ before(async () => {
       seen.push(input);
       return { status: "READY", issues: [] };
     },
+    runBatch: async (inputs) => {
+      seen.push(inputs);
+      return { summary: { total: inputs.length, ready: inputs.length, warning: 0, blocked: 0, failed: 0, issues: [] }, rows: [] };
+    },
   }));
   await new Promise<void>((r) => server.listen(0, r));
   base = `http://localhost:${(server.address() as AddressInfo).port}`;
@@ -56,4 +60,23 @@ test("GET on /preflight", async () => {
 test("CORS headers", async () => {
   const res = await fetch(`${base}/preflight`, { method: "OPTIONS" });
   assert.equal(res.headers.get("access-control-allow-origin"), "*");
+});
+
+const postBatch = (body: unknown) => fetch(`${base}/preflight/batch`, { method: "POST", body: JSON.stringify(body) });
+
+test("batch: network applies to every payment", async () => {
+  const res = await postBatch({ payments: [{ recipient: "G1", asset: "XLM", amount: "1" }, { recipient: "G2", asset: "XLM", amount: "2" }] });
+  assert.equal(res.status, 200);
+  assert.equal((await res.json()).summary.total, 2);
+  assert.deepEqual((seen.at(-1) as { network: string }[]).map((p) => p.network), ["testnet", "testnet"]);
+});
+
+test("batch: points at the bad row", async () => {
+  const res = await postBatch({ payments: [{ recipient: "G1", asset: "XLM", amount: "1" }, { recipient: "G2", asset: "XLM" }] });
+  assert.equal(res.status, 400);
+  assert.match((await res.json()).error, /payments\[1\]: "amount"/);
+});
+
+test("batch: empty list", async () => {
+  assert.equal((await postBatch({ payments: [] })).status, 400);
 });

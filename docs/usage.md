@@ -120,6 +120,27 @@ the SDK, `--rpc` in the CLI, `MAINNET_RPC_URL` for the API. Public endpoints
 that need no account include `https://mainnet.sorobanrpc.com`,
 `https://soroban-rpc.mainnet.stellar.gateway.fm` and `https://rpc.lightsail.network`.
 
+## Batch
+
+`preflightBatch(payments, { concurrency, onProgress })` checks up to 1000
+payments on one network and returns:
+
+```json
+{
+  "summary": {
+    "total": 14, "ready": 4, "warning": 4, "blocked": 6, "failed": 0,
+    "issues": [{ "code": "TRUSTLINE_MISSING", "severity": "blocking", "rows": 2 }]
+  },
+  "rows": [{ "index": 0, "input": { "...": "..." }, "result": { "status": "READY", "issues": [] } }]
+}
+```
+
+A row whose lookups fail on the network gets `error` instead of `result` and
+counts as `failed`; the rest of the batch still completes. The REST API takes
+the same list at `POST /preflight/batch` as `{ "network": "testnet",
+"payments": [...] }`. `parsePaymentsCsv` and `batchToCsv` read and write the
+CSV form used by the CLI and the web demo.
+
 ## Errors
 
 If the network cannot be reached, the SDK throws, the CLI exits with code 2,

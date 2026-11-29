@@ -1,4 +1,4 @@
-import type { PreflightResult, Severity } from "@stellar-preflight/sdk";
+import type { PreflightResult, Severity, BatchResult } from "@stellar-preflight/sdk";
 
 const COLORS = { READY: 32, WARNING: 33, BLOCKED: 31 } as const;
 const MARK: Record<Severity, string> = { blocking: "x", warning: "!", info: "-" };
@@ -25,5 +25,28 @@ export function format(r: PreflightResult, color = false): string {
     lines.push(`${MARK[i.severity]} ${i.code}  ${i.message}`);
     if (i.action) lines.push(`  ${dim("->")} ${i.action}`);
   }
+  return lines.join("\n");
+}
+
+const short = (s: string) => (s.length > 16 ? `${s.slice(0, 6)}...${s.slice(-4)}` : s);
+const assetShort = (a: string) => (a.includes(":") ? `${a.split(":")[0]}:${short(a.split(":")[1])}` : short(a));
+
+export function formatBatch(b: BatchResult, color = false): string {
+  const paint = (code: number, s: string) => (color ? `\x1b[${code}m${s}\x1b[0m` : s);
+  const lines: string[] = [];
+  for (const row of b.rows) {
+    const n = String(row.index + 1).padStart(3);
+    const what = `${short(row.input.recipient).padEnd(16)} ${assetShort(row.input.asset).padEnd(20)} ${row.input.amount.padStart(10)}`;
+    if ("error" in row) {
+      lines.push(`${n}  ${paint(31, "ERROR  ")}  ${what}  ${row.error}`);
+      continue;
+    }
+    const st = row.result.status;
+    const first = row.result.issues.find((i) => i.severity !== "info");
+    lines.push(`${n}  ${paint(COLORS[st], st.padEnd(7))}  ${what}  ${first?.code ?? ""}`);
+  }
+  const s = b.summary;
+  lines.push("", `${s.total} payments: ${paint(32, `${s.ready} ready`)}, ${paint(33, `${s.warning} warning`)}, ${paint(31, `${s.blocked} blocked`)}${s.failed ? `, ${s.failed} failed` : ""}`);
+  for (const i of s.issues) lines.push(`  ${String(i.rows).padStart(3)}  ${i.code}`);
   return lines.join("\n");
 }
