@@ -146,7 +146,7 @@ by default.
 
 ## Screenshots
 
-All taken against testnet with the scenarios below.
+Taken against testnet with the scenarios below (the federation example runs on mainnet).
 
 | | |
 |---|---|
@@ -161,6 +161,18 @@ All taken against testnet with the scenarios below.
 | CLI, contracts and SAC | [cli-contracts.png](docs/screenshots/cli-contracts.png) |
 | CLI, SEP-41 token | [cli-sep41.png](docs/screenshots/cli-sep41.png) |
 | REST API response | [api-response.png](docs/screenshots/api-response.png) |
+| Web, sender short of XLM after its reserve | [web-sender-insufficient-xlm.png](docs/screenshots/web-sender-insufficient-xlm.png) |
+| Web, sender XLM locked in an offer | [web-sender-offer-locked.png](docs/screenshots/web-sender-offer-locked.png) |
+| Web, sender without a trustline | [web-sender-no-trustline.png](docs/screenshots/web-sender-no-trustline.png) |
+| Web, sender trustline not authorized | [web-sender-not-authorized.png](docs/screenshots/web-sender-not-authorized.png) |
+| Web, archived token contract | [web-archived-token.png](docs/screenshots/web-archived-token.png) |
+| Web, federation address on mainnet | [web-federation-mainnet.png](docs/screenshots/web-federation-mainnet.png) |
+| Web, batch check of a payout list | [web-batch.png](docs/screenshots/web-batch.png) |
+| Web, wallet connection | [web-wallet-connect.jpg](docs/screenshots/web-wallet-connect.jpg) |
+| Web, send example | [web-send-example.png](docs/screenshots/web-send-example.png) |
+| CLI, sender checks | [cli-sender.png](docs/screenshots/cli-sender.png) |
+| CLI, federation and archived state | [cli-federation-archived.png](docs/screenshots/cli-federation-archived.png) |
+| CLI, batch | [cli-batch.png](docs/screenshots/cli-batch.png) |
 
 ![web demo](docs/screenshots/web-blocked-sep41-frozen.png)
 
