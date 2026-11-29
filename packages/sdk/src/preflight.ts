@@ -20,17 +20,25 @@ export type Route = "payment" | "create_account" | "contract_transfer";
 
 export interface PreflightInput {
   network: Network;
+  /** G..., M..., C..., or a federation address (name*domain). */
   recipient: string;
   asset: string;
   amount: string;
-  /** Optional sender. When given, contract transfers are simulated from it. */
+  /** Optional sender. Enables sender-side checks and transfer simulation. */
   from?: string;
 }
+
+/** Network base reserve, 0.5 XLM. Unchanged since protocol 10. */
+export const BASE_RESERVE = 5_000_000n;
+/** Fee for a one-operation classic transaction at the minimum base fee. */
+export const MIN_FEE = 100n;
 
 export interface PreflightResult {
   status: Status;
   route?: Route;
   recipient?: Recipient;
+  /** Present when the recipient was given as a federation address. */
+  federation?: { address: string; accountId: string; memoType?: string; memo?: string };
   asset?: {
     kind: "native" | "classic" | "sac" | "sep41";
     label: string;
@@ -58,6 +66,7 @@ class Run {
   issues: Issue[] = [];
   route?: Route;
   recipient?: Recipient;
+  federation?: PreflightResult["federation"];
   assetInfo?: PreflightResult["asset"];
 
   constructor(input: PreflightInput, chain: Chain) {
@@ -83,18 +92,28 @@ class Run {
       status,
       ...(this.route && status !== "BLOCKED" ? { route: this.route } : {}),
       ...(this.recipient ? { recipient: this.recipient } : {}),
+      ...(this.federation ? { federation: this.federation } : {}),
       ...(this.assetInfo ? { asset: this.assetInfo } : {}),
       issues: this.issues,
     };
   }
 
   async run() {
-    const recipient = parseRecipient(this.input.recipient);
+    let to = this.input.recipient.trim();
+    if (isFederationAddress(to)) {
+      const rec = this.chain.resolveFederation ? await this.chain.resolveFederation(to) : null;
+      if (!rec || !parseRecipient(rec.accountId)) return this.add("FEDERATION_NOT_FOUND", { address: to });
+      this.federation = { address: to, ...rec };
+      if (rec.memo) this.add("FEDERATION_MEMO", { address: to, memo: rec.memo, memoType: rec.memoType ?? "text" });
+      else this.add("FEDERATION_RESOLVED", { address: to, account: rec.accountId });
+      to = rec.accountId;
+    }
+    const recipient = parseRecipient(to);
     const asset = parseAsset(this.input.asset);
     if (!recipient) this.add("INVALID_RECIPIENT");
     if (!asset) this.add("INVALID_ASSET");
     if (this.input.from && !parseRecipient(this.input.from)) this.add("INVALID_SENDER");
-    if (!recipient || !asset || this.issues.length) return;
+    if (!recipient || !asset || this.issues.some((i) => i.severity === "blocking")) return;
 
     this.recipient = recipient;
     if (recipient.kind === "muxed") this.add("MUXED_RECIPIENT", { base: recipient.base, id: recipient.id });
@@ -127,7 +146,42 @@ class Run {
       await this.accountRecipient(recipient, asset, amount);
     }
 
+    await this.senderChecks(asset, amount);
     if (this.route === "contract_transfer") await this.simulateTransfer(sacId, amount);
+  }
+
+  // Ledger checks on a G (or M) sender: spendable XLM after reserves and
+  // liabilities, trustline, authorization, balance, and the fee.
+  async senderChecks(asset: AssetRef, amount: bigint) {
+    const sender = this.input.from ? parseRecipient(this.input.from) : null;
+    if (!sender || sender.kind === "contract") return;
+    if (this.issues.some((i) => i.severity === "blocking")) return;
+
+    const id = accountOf(sender)!;
+    const acc = await this.chain.account(id);
+    if (!acc) return this.add("SENDER_NOT_FOUND", { account: id });
+
+    const reserve = BigInt(2 + acc.numSubEntries + acc.numSponsoring - acc.numSponsored) * BASE_RESERVE;
+    const spendable = acc.balance - reserve - acc.sellingLiabilities;
+    const xlm = (n: bigint) => fromUnits(n < 0n ? 0n : n, CLASSIC_DECIMALS);
+
+    if (asset.type === "native") {
+      if (spendable < amount + MIN_FEE) {
+        this.add("SENDER_INSUFFICIENT_XLM", { spendable: xlm(spendable - MIN_FEE), reserve: xlm(reserve), amount: this.input.amount });
+      }
+      return;
+    }
+
+    if (spendable < MIN_FEE) this.add("SENDER_CANNOT_PAY_FEE", { spendable: xlm(spendable) });
+    if (asset.type !== "classic" || asset.issuer === id) return;
+
+    const tl = await this.chain.trustline(id, toStellarAsset(asset));
+    if (!tl) return this.add("SENDER_NO_TRUSTLINE", { code: asset.code });
+    if (!tl.authorized) return this.add("SENDER_TRUSTLINE_NOT_AUTHORIZED", { code: asset.code });
+    const available = tl.balance - tl.sellingLiabilities;
+    if (available < amount) {
+      this.add("SENDER_INSUFFICIENT_BALANCE", { code: asset.code, available: xlm(available), amount: this.input.amount });
+    }
   }
 
   async accountRecipient(recipient: Recipient, asset: AssetRef, amount: bigint) {
@@ -167,9 +221,11 @@ class Run {
   async contractRecipient(contractId: string, asset: AssetRef, sacId: string, amount: bigint) {
     const target = await this.chain.contract(contractId);
     if (!target) return this.add("CONTRACT_NOT_FOUND", { contract: contractId });
+    if (target.archived) this.add("CONTRACT_ARCHIVED", { contract: contractId });
 
     const sac = await this.chain.contract(sacId);
     if (!sac) return this.add("SAC_NOT_DEPLOYED", { asset: assetLabel(asset) });
+    if (sac.archived) this.add("TOKEN_ARCHIVED", { contract: sacId });
     this.assetInfo = { ...this.assetInfo!, contractId: sacId };
 
     this.add("CONTRACT_NEEDS_SAC_TRANSFER");
@@ -177,6 +233,7 @@ class Run {
 
     const bal = await this.chain.sacBalance(sacId, contractId);
     if (bal && !bal.authorized) return this.add("CONTRACT_BALANCE_NOT_AUTHORIZED", { code: asset.code });
+    if (bal?.archived) this.add("BALANCE_ARCHIVED", { code: asset.code });
     if (!bal) {
       const issuer = await this.chain.account(asset.issuer);
       if (issuer?.authRequired) this.add("CONTRACT_BALANCE_NEEDS_AUTH", { code: asset.code });
@@ -192,6 +249,7 @@ class Run {
       this.assetInfo = { kind: "sep41", label: contractId, contractId };
       return this.add("TOKEN_NOT_FOUND", { contract: contractId });
     }
+    if (info.archived) this.add("TOKEN_ARCHIVED", { contract: contractId });
 
     if (info.kind === "sac") {
       const name = await this.chain.call(contractId, "name", []);
@@ -219,7 +277,9 @@ class Run {
 
     const holder = recipient.kind === "muxed" ? recipient.base : recipient.address;
     if (recipient.kind === "contract") {
-      if (!(await this.chain.contract(holder))) return this.add("CONTRACT_NOT_FOUND", { contract: holder });
+      const c = await this.chain.contract(holder);
+      if (!c) return this.add("CONTRACT_NOT_FOUND", { contract: holder });
+      if (c.archived) this.add("CONTRACT_ARCHIVED", { contract: holder });
     } else if (!(await this.chain.account(holder))) {
       this.add("TOKEN_HOLDER_NO_ACCOUNT", { account: holder });
     }
@@ -253,6 +313,12 @@ class Run {
     }
     this.add("TRANSFER_SIMULATION_FAILED", { reason });
   }
+}
+
+/** name*domain, as defined by SEP-2. */
+export function isFederationAddress(s: string): boolean {
+  const i = s.lastIndexOf("*");
+  return i > 0 && i < s.length - 1 && /^[^\s*]+\.[^\s*]+$/.test(s.slice(i + 1)) && !/[\s<>]/.test(s.slice(0, i));
 }
 
 /** Pull the human-readable part out of a host error, if there is one. */

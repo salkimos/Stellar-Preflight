@@ -1,10 +1,15 @@
 import {
   rpc, xdr, Address, Account, Keypair, Contract, TransactionBuilder,
-  BASE_FEE, Networks, contract, scValToNative, nativeToScVal, type Asset,
+  BASE_FEE, Networks, contract, Federation, scValToNative, nativeToScVal, type Asset,
 } from "@stellar/stellar-sdk";
 
 export interface AccountInfo {
   balance: bigint;
+  /** Subentries and sponsorship counts, used for the minimum balance. */
+  numSubEntries: number;
+  numSponsoring: number;
+  numSponsored: number;
+  sellingLiabilities: bigint;
   authRequired: boolean;
   authRevocable: boolean;
   clawbackEnabled: boolean;
@@ -15,6 +20,7 @@ export interface TrustlineInfo {
   balance: bigint;
   limit: bigint;
   buyingLiabilities: bigint;
+  sellingLiabilities: bigint;
   authorized: boolean;
   authorizedToMaintainLiabilities: boolean;
 }
@@ -22,11 +28,20 @@ export interface TrustlineInfo {
 export interface ContractInfo {
   /** "sac" for a Stellar Asset Contract, "wasm" for anything else. */
   kind: "sac" | "wasm";
+  /** The instance's TTL has passed; it must be restored before use. */
+  archived?: boolean;
 }
 
 export interface ContractBalance {
   amount: bigint;
   authorized: boolean;
+  archived?: boolean;
+}
+
+export interface FederationRecord {
+  accountId: string;
+  memoType?: string;
+  memo?: string;
 }
 
 export type CallResult = { ok: true; value: unknown } | { ok: false; error: string };
@@ -40,6 +55,8 @@ export interface Chain {
   sacBalance(sacId: string, holder: string): Promise<ContractBalance | null>;
   /** Simulate a contract call. `source` is used as the transaction source when given. */
   call(contractId: string, fn: string, args: xdr.ScVal[], source?: string): Promise<CallResult>;
+  /** Resolve a SEP-2 federation address (name*domain). Null when it does not resolve. */
+  resolveFederation?(address: string): Promise<FederationRecord | null>;
   /** Name of a contract error code, read from the contract's own spec. */
   errorName?(contractId: string, code: number): Promise<string | null>;
 }
@@ -68,8 +85,17 @@ export function rpcChain(network: Network, rpcUrl?: string): Chain {
   const server = new rpc.Server(url, { allowHttp: url.startsWith("http://") });
 
   async function entry(key: xdr.LedgerKey): Promise<xdr.LedgerEntryData | null> {
+    return (await entryWithTtl(key))?.val ?? null;
+  }
+
+  // Contract data can expire. RPC still returns archived entries, with a
+  // liveUntilLedgerSeq that is already behind the latest ledger.
+  async function entryWithTtl(key: xdr.LedgerKey) {
     const res = await server.getLedgerEntries(key);
-    return res.entries[0]?.val ?? null;
+    const e = res.entries[0];
+    if (!e) return null;
+    const archived = e.liveUntilLedgerSeq !== undefined && e.liveUntilLedgerSeq < res.latestLedger;
+    return { val: e.val, archived };
   }
 
   const accountId = (id: string) => Keypair.fromPublicKey(id).xdrAccountId();
@@ -98,8 +124,14 @@ export function rpcChain(network: Network, rpcUrl?: string): Chain {
         }
       }
       if (!acc) return null;
+      const v1 = acc.ext.type === "v1" ? acc.ext.v1 : null;
+      const v2 = v1?.ext.type === "v2" ? v1.ext.v2 : null;
       return {
         balance: acc.balance,
+        numSubEntries: acc.numSubEntries,
+        numSponsoring: v2?.numSponsoring ?? 0,
+        numSponsored: v2?.numSponsored ?? 0,
+        sellingLiabilities: v1?.liabilities.selling ?? 0n,
         authRequired: (acc.flags & AUTH_REQUIRED) !== 0,
         authRevocable: (acc.flags & AUTH_REVOCABLE) !== 0,
         clawbackEnabled: (acc.flags & AUTH_CLAWBACK) !== 0,
@@ -118,25 +150,27 @@ export function rpcChain(network: Network, rpcUrl?: string): Chain {
         balance: tl.balance,
         limit: tl.limit,
         buyingLiabilities: tl.ext.type === "v1" ? tl.ext.v1.liabilities.buying : 0n,
+        sellingLiabilities: tl.ext.type === "v1" ? tl.ext.v1.liabilities.selling : 0n,
         authorized: (tl.flags & TL_AUTHORIZED) !== 0,
         authorizedToMaintainLiabilities: (tl.flags & TL_MAINTAIN_LIABILITIES) !== 0,
       };
     },
 
     async contract(id) {
-      const data = await entry(new Contract(id).getFootprint());
-      if (data?.type !== "contractData") return null;
-      const v = data.contractData.val;
+      const e = await entryWithTtl(new Contract(id).getFootprint());
+      if (e?.val.type !== "contractData") return null;
+      const v = e.val.contractData.val;
       if (v.type !== "scvContractInstance") return null;
-      return { kind: v.value.executable.type === "contractExecutableStellarAsset" ? "sac" : "wasm" };
+      const kind = v.value.executable.type === "contractExecutableStellarAsset" ? "sac" : "wasm";
+      return e.archived ? { kind, archived: true } : { kind };
     },
 
     async sacBalance(sacId, holder) {
       const key = nativeToScVal(["Balance", holder], { type: ["symbol", "address"] });
-      const data = await entry(contractDataKey(sacId, key));
-      if (data?.type !== "contractData") return null;
-      const v = scValToNative(data.contractData.val) as { amount: bigint; authorized: boolean };
-      return { amount: BigInt(v.amount), authorized: v.authorized };
+      const e = await entryWithTtl(contractDataKey(sacId, key));
+      if (e?.val.type !== "contractData") return null;
+      const v = scValToNative(e.val.contractData.val) as { amount: bigint; authorized: boolean };
+      return { amount: BigInt(v.amount), authorized: v.authorized, ...(e.archived ? { archived: true } : {}) };
     },
 
     async call(contractId, fn, args, source) {
@@ -150,6 +184,19 @@ export function rpcChain(network: Network, rpcUrl?: string): Chain {
       if (rpc.Api.isSimulationError(sim)) return { ok: false, error: sim.error };
       const retval = sim.result?.retval;
       return { ok: true, value: retval ? scValToNative(retval) : undefined };
+    },
+
+    async resolveFederation(address) {
+      try {
+        const r = await Federation.Server.resolve(address);
+        return {
+          accountId: r.account_id,
+          ...(r.memo_type ? { memoType: r.memo_type } : {}),
+          ...(r.memo !== undefined && r.memo !== "" ? { memo: String(r.memo) } : {}),
+        };
+      } catch {
+        return null;
+      }
     },
 
     async errorName(contractId, code) {

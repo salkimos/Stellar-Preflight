@@ -21,10 +21,10 @@
     },
     "issues": [
       {
-        "code": "TRANSFER_SIMULATION_FAILED",
+        "code": "SENDER_INSUFFICIENT_BALANCE",
         "severity": "blocking",
-        "message": "Transfer simulation failed: resulting balance is not within the allowed range",
-        "action": "Fix the cause above. Sender-side problems (balance, auth) also show up here."
+        "message": "Sender has 1000 OPEN available, less than 5000.",
+        "action": "Send a smaller amount. Balance locked in open sell offers is not available."
       }
     ]
   }

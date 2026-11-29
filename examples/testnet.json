@@ -11,7 +11,16 @@
     "memoRequired": "GDOGVVE6RZZP3Z3PB7PHIK52MVYRU3NFRNCSYKCNRJQGH6K2D5ATQQQL",
     "frozen": "GDPRRVAVPWPF4ZTQW6FLSZYJX5YVTXBKRYYI25MDXZKNEBQF3MPOXYAC",
     "openIssuer": "GDS5ZLB5MLZMNS5KMCT767AO4QROXCCWUPPQWM3LGFFFU7U42H23OM2N",
-    "gatedIssuer": "GB3UAROVKOFNCXBYH4LN3DBA7C2J7A3YRK2GAGLREH37L7X5MA7LINAO"
+    "gatedIssuer": "GB3UAROVKOFNCXBYH4LN3DBA7C2J7A3YRK2GAGLREH37L7X5MA7LINAO",
+    "cashIssuer": "GAFMOOG7VYXNIQ4MQQPBPBQBZXLGMOMIYVFHPH6GZHUI2NP2FTSTXY6O",
+    "guardIssuer": "GCPTCDJJVXKBGOXWK3YO7P3W2LQYSBT462OERDO4LESEITJBHKRG5YVZ",
+    "holder": "GDY3MQ6C23QGHJ6NRYQ4RNMMMMPOQPM7WDGOJ74ZEYX6445WJZEW5NHM",
+    "senderRich": "GDJZSMSCKFW36J44BRROU7WM4SPRPLLOLIUH53VE42G2C572WKQG66TC",
+    "senderNoTrustline": "GBVQ6ZQBTUFXT5VPDCHMBOPS53YPW6J2DTMBDDWGE3LYWXDO2DLCVV4S",
+    "senderGuard": "GBGVQBVOGKXCDGQJLAHIZHSVAZ3RHIWWAY4EFKDYFA2XY3YEDEEIGZ73",
+    "senderCashLow": "GADJJJ5YBJWDWOX2ONEVPUVBTGSCFBIPC2U36MXGEH6ZYAGGUHQ64OJJ",
+    "senderLowXlm": "GCL3NWRSPTRE22PI2IDP4XZB3WQXBPNTN3CVULAW3DRH4H6LXIBKUQJN",
+    "senderOffers": "GDZOZCJKYDZOXWAAEKUZPFXZFYPWVV55U7QUE7QIM62AJFTAMWX77GGD"
   },
   "contracts": {
     "demoToken": "CBDH3PLU662ZQZJA3QDHYZFL2OBGBXUFPW4NFMQP23Y263HY6L4UI2T3",
@@ -194,6 +203,87 @@
       "amount": "25",
       "from": "GBUFXLN5FU4URQ5KXVKZNBJLEXYLAJFBKUOLIMT4OZIEX7SDW2FES3MJ",
       "expect": "READY"
+    },
+    {
+      "network": "testnet",
+      "name": "Sender can cover amount, reserve and fee",
+      "recipient": "GDY3MQ6C23QGHJ6NRYQ4RNMMMMPOQPM7WDGOJ74ZEYX6445WJZEW5NHM",
+      "asset": "XLM",
+      "amount": "10",
+      "from": "GDJZSMSCKFW36J44BRROU7WM4SPRPLLOLIUH53VE42G2C572WKQG66TC",
+      "expect": "READY"
+    },
+    {
+      "network": "testnet",
+      "name": "Sender short of XLM after its reserve",
+      "recipient": "GDY3MQ6C23QGHJ6NRYQ4RNMMMMPOQPM7WDGOJ74ZEYX6445WJZEW5NHM",
+      "asset": "XLM",
+      "amount": "5",
+      "from": "GCL3NWRSPTRE22PI2IDP4XZB3WQXBPNTN3CVULAW3DRH4H6LXIBKUQJN",
+      "expect": "BLOCKED"
+    },
+    {
+      "network": "testnet",
+      "name": "Sender XLM locked in an open offer",
+      "recipient": "GDY3MQ6C23QGHJ6NRYQ4RNMMMMPOQPM7WDGOJ74ZEYX6445WJZEW5NHM",
+      "asset": "XLM",
+      "amount": "5",
+      "from": "GDZOZCJKYDZOXWAAEKUZPFXZFYPWVV55U7QUE7QIM62AJFTAMWX77GGD",
+      "expect": "BLOCKED"
+    },
+    {
+      "network": "testnet",
+      "name": "Classic asset with sender checks",
+      "recipient": "GDY3MQ6C23QGHJ6NRYQ4RNMMMMPOQPM7WDGOJ74ZEYX6445WJZEW5NHM",
+      "asset": "CASH:GAFMOOG7VYXNIQ4MQQPBPBQBZXLGMOMIYVFHPH6GZHUI2NP2FTSTXY6O",
+      "amount": "10",
+      "from": "GDJZSMSCKFW36J44BRROU7WM4SPRPLLOLIUH53VE42G2C572WKQG66TC",
+      "expect": "READY"
+    },
+    {
+      "network": "testnet",
+      "name": "Sender without a trustline",
+      "recipient": "GDY3MQ6C23QGHJ6NRYQ4RNMMMMPOQPM7WDGOJ74ZEYX6445WJZEW5NHM",
+      "asset": "CASH:GAFMOOG7VYXNIQ4MQQPBPBQBZXLGMOMIYVFHPH6GZHUI2NP2FTSTXY6O",
+      "amount": "10",
+      "from": "GBVQ6ZQBTUFXT5VPDCHMBOPS53YPW6J2DTMBDDWGE3LYWXDO2DLCVV4S",
+      "expect": "BLOCKED"
+    },
+    {
+      "network": "testnet",
+      "name": "Sender short of the asset",
+      "recipient": "GDY3MQ6C23QGHJ6NRYQ4RNMMMMPOQPM7WDGOJ74ZEYX6445WJZEW5NHM",
+      "asset": "CASH:GAFMOOG7VYXNIQ4MQQPBPBQBZXLGMOMIYVFHPH6GZHUI2NP2FTSTXY6O",
+      "amount": "10",
+      "from": "GADJJJ5YBJWDWOX2ONEVPUVBTGSCFBIPC2U36MXGEH6ZYAGGUHQ64OJJ",
+      "expect": "BLOCKED"
+    },
+    {
+      "network": "testnet",
+      "name": "Sender trustline not authorized",
+      "recipient": "GDY3MQ6C23QGHJ6NRYQ4RNMMMMPOQPM7WDGOJ74ZEYX6445WJZEW5NHM",
+      "asset": "GUARD:GCPTCDJJVXKBGOXWK3YO7P3W2LQYSBT462OERDO4LESEITJBHKRG5YVZ",
+      "amount": "10",
+      "from": "GBGVQBVOGKXCDGQJLAHIZHSVAZ3RHIWWAY4EFKDYFA2XY3YEDEEIGZ73",
+      "expect": "BLOCKED"
+    },
+    {
+      "network": "testnet",
+      "name": "Archived token contract",
+      "recipient": "GA75IHPENTDYOKFBGDCAR5OYQZVZ24XSOU57R3LI45PRMKN2YU7ASXEC",
+      "asset": "CCXLHCYTH2MMJD6TUZV4VWPIMW5GURSGWNEVOCCWFGTSHFFNGNQICZ44",
+      "amount": "10",
+      "expect": "WARNING"
+    },
+    {
+      "name": "Federation address (mainnet)",
+      "network": "mainnet",
+      "rpcUrl": "https://mainnet.sorobanrpc.com",
+      "recipient": "lobstr*lobstr.co",
+      "asset": "XLM",
+      "amount": "10",
+      "expect": "READY"
     }
-  ]
+  ],
+  "updatedAt": "2026-11-29"
 }

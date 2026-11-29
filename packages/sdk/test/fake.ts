@@ -1,5 +1,5 @@
 import { Asset, Keypair, Networks, StrKey } from "@stellar/stellar-sdk";
-import type { Chain, AccountInfo, TrustlineInfo, ContractInfo, ContractBalance, CallResult } from "../src/chain.ts";
+import type { Chain, AccountInfo, TrustlineInfo, ContractInfo, ContractBalance, CallResult, FederationRecord } from "../src/chain.ts";
 
 type Handler = (fn: string, args: unknown[], source?: string) => CallResult;
 
@@ -14,7 +14,8 @@ export class FakeChain implements Chain {
 
   addAccount(id = g(), over: Partial<AccountInfo> = {}) {
     this.accounts.set(id, {
-      balance: 100_0000000n, authRequired: false, authRevocable: false,
+      balance: 100_0000000n, numSubEntries: 0, numSponsoring: 0, numSponsored: 0, sellingLiabilities: 0n,
+      authRequired: false, authRevocable: false,
       clawbackEnabled: false, memoRequired: false, ...over,
     });
     return id;
@@ -22,7 +23,7 @@ export class FakeChain implements Chain {
 
   addTrustline(id: string, asset: Asset, over: Partial<TrustlineInfo> = {}) {
     this.trustlines.set(`${id}/${asset.toString()}`, {
-      balance: 0n, limit: 922337203685_4775807n, buyingLiabilities: 0n,
+      balance: 0n, limit: 922337203685_4775807n, buyingLiabilities: 0n, sellingLiabilities: 0n,
       authorized: true, authorizedToMaintainLiabilities: false, ...over,
     });
   }
@@ -43,6 +44,8 @@ export class FakeChain implements Chain {
   }
   sacHandler?: Handler;
   errorName?: (contractId: string, code: number) => Promise<string | null>;
+  federation = new Map<string, FederationRecord>();
+  async resolveFederation(address: string) { return this.federation.get(address) ?? null; }
 
   async account(id: string) { return this.accounts.get(id) ?? null; }
   async trustline(id: string, asset: Asset) { return this.trustlines.get(`${id}/${asset.toString()}`) ?? null; }

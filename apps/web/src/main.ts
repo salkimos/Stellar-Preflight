@@ -1,7 +1,7 @@
 import { preflight, type PreflightInput, type PreflightResult } from "@stellar-preflight/sdk";
 import fixtures from "../../../examples/testnet.json" with { type: "json" };
 
-type Scenario = PreflightInput & { name: string; expect: string };
+type Scenario = PreflightInput & { name: string; expect: string; rpcUrl?: string };
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const form = $<HTMLFormElement>("form");
@@ -58,6 +58,10 @@ function render(r: PreflightResult) {
 
   const dl = el("dl");
   const row = (k: string, v?: string) => { if (v) dl.append(el("dt", "", k), el("dd", "", v)); };
+  if (r.federation) {
+    row("federation", `${r.federation.address} → ${r.federation.accountId}`);
+    row("memo", r.federation.memo && `${r.federation.memo} (${r.federation.memoType ?? "text"})`);
+  }
   if (r.recipient) {
     row("recipient", r.recipient.kind);
     if (r.recipient.kind === "muxed") row("base account", `${r.recipient.base}  id ${r.recipient.id}`);
@@ -111,8 +115,9 @@ form.addEventListener("submit", (e) => {
 example.addEventListener("change", () => {
   const s = scenarios[Number(example.value)];
   if (!s) return;
-  const { name: _n, expect: _e, ...input } = s;
+  const { name: _n, expect: _e, rpcUrl, ...input } = s;
   fill(input);
+  field("rpc").value = rpcUrl ?? "";
   check();
 });
 

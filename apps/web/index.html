@@ -29,7 +29,7 @@
       </div>
       <div class="row">
         <label for="recipient">recipient</label>
-        <input id="recipient" name="recipient" placeholder="G..., M... or C..." required>
+        <input id="recipient" name="recipient" placeholder="G..., M..., C... or name*domain" required>
       </div>
       <div class="row">
         <label for="asset">asset</label>
@@ -41,7 +41,7 @@
       </div>
       <div class="row">
         <label for="from">sender <span class="muted">optional</span></label>
-        <input id="from" name="from" placeholder="G... or C...  enables transfer simulation">
+        <input id="from" name="from" placeholder="G... or C...  enables sender checks and simulation">
       </div>
       <div class="row" id="rpc-row" hidden>
         <label for="rpc">rpc url</label>
@@ -56,7 +56,7 @@
     <section id="result" hidden></section>
 
     <footer class="muted">
-      Checks recipient address type, account state, trustlines, authorization, capacity, SAC and SEP-41 tokens.
+      Checks recipient and sender accounts, trustlines, authorization, capacity, federation addresses, archived contracts, SAC and SEP-41 tokens.
       <a href="https://github.com/salkimos/Stellar-Preflight">source</a>
     </footer>
   </main>

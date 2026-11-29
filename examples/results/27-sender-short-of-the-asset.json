@@ -1,0 +1,30 @@
+{
+  "name": "Sender short of the asset",
+  "input": {
+    "network": "testnet",
+    "recipient": "GDY3MQ6C23QGHJ6NRYQ4RNMMMMPOQPM7WDGOJ74ZEYX6445WJZEW5NHM",
+    "asset": "CASH:GAFMOOG7VYXNIQ4MQQPBPBQBZXLGMOMIYVFHPH6GZHUI2NP2FTSTXY6O",
+    "amount": "10",
+    "from": "GADJJJ5YBJWDWOX2ONEVPUVBTGSCFBIPC2U36MXGEH6ZYAGGUHQ64OJJ"
+  },
+  "result": {
+    "status": "BLOCKED",
+    "recipient": {
+      "kind": "account",
+      "address": "GDY3MQ6C23QGHJ6NRYQ4RNMMMMPOQPM7WDGOJ74ZEYX6445WJZEW5NHM"
+    },
+    "asset": {
+      "kind": "classic",
+      "label": "CASH:GAFMOOG7VYXNIQ4MQQPBPBQBZXLGMOMIYVFHPH6GZHUI2NP2FTSTXY6O",
+      "decimals": 7
+    },
+    "issues": [
+      {
+        "code": "SENDER_INSUFFICIENT_BALANCE",
+        "severity": "blocking",
+        "message": "Sender has 5 CASH available, less than 10.",
+        "action": "Send a smaller amount. Balance locked in open sell offers is not available."
+      }
+    ]
+  }
+}

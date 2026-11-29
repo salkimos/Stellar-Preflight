@@ -20,10 +20,10 @@ fail for a reason we can see in advance?
 | Field | Required | Format |
 |---|---|---|
 | `network` | yes | `testnet` or `mainnet` |
-| `recipient` | yes | `G...`, `M...` or `C...` |
+| `recipient` | yes | `G...`, `M...`, `C...` or a federation address `name*domain` |
 | `asset` | yes | `XLM`, `CODE:ISSUER`, or a token contract id `C...` |
 | `amount` | yes | decimal string, e.g. `"10"` or `"0.25"` |
-| `from` | no | sender address; turns on transfer simulation for contract routes |
+| `from` | no | sender address; turns on sender checks, and transfer simulation for contract routes |
 
 Amounts are strings so nothing is lost to floating point. Classic assets and XLM
 accept up to 7 decimal places; SEP-41 tokens use the token's own `decimals()`.
@@ -52,6 +52,7 @@ accept up to 7 decimal places; SEP-41 tokens use the token's own `decimals()`.
 | `status` | `READY`, `WARNING` or `BLOCKED` |
 | `route` | how to send it: `payment`, `create_account` or `contract_transfer`. Omitted when blocked. |
 | `recipient.kind` | `account`, `muxed` (with `base` and `id`) or `contract` |
+| `federation` | present when the recipient was a federation address: `address`, `accountId`, and `memo` / `memoType` when the server returns one |
 | `asset.kind` | `native`, `classic`, `sac` or `sep41` |
 | `asset.contractId` | the token contract to call for contract transfers |
 | `issues[]` | everything found, in the order it was checked |
@@ -70,6 +71,36 @@ All codes are listed in [codes.md](codes.md).
   `asset.contractId`. This applies to every contract recipient (they cannot
   receive classic payments), and to any asset given as a contract id.
 
+## Sender checks
+
+With `from` set to a `G...` or `M...` address, preflight reads the sender's
+account and trustline:
+
+- **XLM**: spendable = balance - minimum balance - XLM locked in sell offers.
+  The minimum balance is `(2 + subentries + sponsoring - sponsored) * 0.5 XLM`.
+  The amount plus the fee must fit in what is spendable.
+- **Classic assets**: the sender needs a trustline, it must be authorized, and
+  balance - selling liabilities must cover the amount. The issuer can always
+  send its own asset. The sender also needs enough XLM above its reserve for
+  the fee.
+
+For `C...` senders and custom tokens these checks come from the simulation.
+
+## Federation addresses
+
+`name*domain` is resolved through the domain's `stellar.toml`
+(`FEDERATION_SERVER`, SEP-2). The resolved account is checked as usual. If the
+server returns a memo, the result is at least `WARNING`, because the payment
+must carry that memo to be credited (exchanges use this for deposits).
+
+## Archived state
+
+Contract instances and contract balances live for a limited number of ledgers
+(their TTL). After that they are archived and must be restored before use.
+Preflight reports `CONTRACT_ARCHIVED`, `TOKEN_ARCHIVED` or `BALANCE_ARCHIVED`
+as warnings: the payment can still work, but the transaction has to include
+the restore (simulating it with `prepareTransaction` does this) and costs more.
+
 ## What a simulation adds
 
 Without a sender, preflight reads ledger state: accounts, trustlines, contract
@@ -81,6 +112,13 @@ are on the sending side. With `from` set, preflight simulates the transfer on
 the network. Nothing is signed; the simulation only needs addresses. If the
 token fails with a numbered error, preflight looks up its name in the token's
 contract spec, e.g. `token returned Frozen (error #3)`.
+
+## Mainnet
+
+Testnet has a default RPC. For mainnet pass any Stellar RPC url: `rpcUrl` in
+the SDK, `--rpc` in the CLI, `MAINNET_RPC_URL` for the API. Public endpoints
+that need no account include `https://mainnet.sorobanrpc.com`,
+`https://soroban-rpc.mainnet.stellar.gateway.fm` and `https://rpc.lightsail.network`.
 
 ## Errors
 

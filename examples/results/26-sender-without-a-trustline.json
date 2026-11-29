@@ -1,0 +1,29 @@
+{
+  "name": "Sender without a trustline",
+  "input": {
+    "network": "testnet",
+    "recipient": "GDY3MQ6C23QGHJ6NRYQ4RNMMMMPOQPM7WDGOJ74ZEYX6445WJZEW5NHM",
+    "asset": "CASH:GAFMOOG7VYXNIQ4MQQPBPBQBZXLGMOMIYVFHPH6GZHUI2NP2FTSTXY6O",
+    "amount": "10",
+    "from": "GBVQ6ZQBTUFXT5VPDCHMBOPS53YPW6J2DTMBDDWGE3LYWXDO2DLCVV4S"
+  },
+  "result": {
+    "status": "BLOCKED",
+    "recipient": {
+      "kind": "account",
+      "address": "GDY3MQ6C23QGHJ6NRYQ4RNMMMMPOQPM7WDGOJ74ZEYX6445WJZEW5NHM"
+    },
+    "asset": {
+      "kind": "classic",
+      "label": "CASH:GAFMOOG7VYXNIQ4MQQPBPBQBZXLGMOMIYVFHPH6GZHUI2NP2FTSTXY6O",
+      "decimals": 7
+    },
+    "issues": [
+      {
+        "code": "SENDER_NO_TRUSTLINE",
+        "severity": "blocking",
+        "message": "Sender has no trustline for CASH."
+      }
+    ]
+  }
+}

@@ -8,6 +8,10 @@ export function format(r: PreflightResult, color = false): string {
   const dim = (s: string) => paint(2, s);
   const lines: string[] = [paint(COLORS[r.status], r.status)];
 
+  if (r.federation) {
+    const memo = r.federation.memo ? ` memo ${r.federation.memo}` : "";
+    lines.push(`${dim("federation")} ${r.federation.address} -> ${r.federation.accountId}${memo}`);
+  }
   if (r.recipient) {
     const extra = r.recipient.kind === "muxed" ? ` (base ${r.recipient.base}, id ${r.recipient.id})` : "";
     lines.push(`${dim("recipient")} ${r.recipient.kind}${extra}`);

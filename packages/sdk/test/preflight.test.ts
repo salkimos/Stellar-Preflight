@@ -253,7 +253,7 @@ describe("contract recipients", () => {
     const chain = new FakeChain();
     chain.deploySac(Asset.native());
     chain.sacHandler = () => ({ ok: false, error: 'HostError: Error(Contract, #10)\n  0: [Diagnostic Event] data:["balance is not sufficient to spend", 0, 100]' });
-    const r = await run(chain, { recipient: chain.addContract(), from: g() });
+    const r = await run(chain, { recipient: chain.addContract(), from: chain.addAccount() });
     assert.equal(r.status, "BLOCKED");
     assert.equal(r.issues.at(-1)!.code, "TRANSFER_SIMULATION_FAILED");
     assert.match(r.issues.at(-1)!.message, /balance is not sufficient/);
@@ -277,7 +277,9 @@ describe("SAC transfers (asset given as a contract id)", () => {
     const sac = chain.deploySac(usdc);
     const to = chain.addAccount();
     chain.addTrustline(to, usdc);
-    const r = await run(chain, { recipient: to, asset: sac, from: g() });
+    const from = chain.addAccount();
+    chain.addTrustline(from, usdc, { balance: 100_0000000n });
+    const r = await run(chain, { recipient: to, asset: sac, from });
     assert.equal(r.status, "READY");
     assert.equal(r.route, "contract_transfer");
   });
@@ -352,4 +354,154 @@ test("SEP-41 contract errors are named from the token's spec", async () => {
   chain.errorName = async (_id, code) => (code === 3 ? "Frozen" : null);
   const r = await run(chain, { recipient: chain.addAccount(), asset: token, from: g() });
   assert.match(r.issues[0].message, /token returned Frozen \(error #3\)/);
+});
+
+describe("sender checks", () => {
+  test("ready when the sender can cover amount, reserve and fee", async () => {
+    const chain = new FakeChain();
+    const r = await run(chain, { recipient: chain.addAccount(), from: chain.addAccount(), amount: "50" });
+    assert.equal(r.status, "READY");
+  });
+
+  test("reserve grows with subentries and sponsorship; liabilities are locked", async () => {
+    const chain = new FakeChain();
+    // 100 XLM, (2 + 4 + 1 - 1) * 0.5 = 3 XLM reserve, 10 XLM in sell offers -> 87 XLM spendable
+    const from = chain.addAccount(g(), { numSubEntries: 4, numSponsoring: 1, numSponsored: 1, sellingLiabilities: 10_0000000n });
+    const ok = await run(chain, { recipient: chain.addAccount(), from, amount: "86.99" });
+    assert.equal(ok.status, "READY");
+    const r = await run(chain, { recipient: chain.addAccount(), from, amount: "87" });
+    assert.deepEqual(codesOf(r), ["SENDER_INSUFFICIENT_XLM"]);
+    assert.match(r.issues[0].message, /at most 86.99999 XLM after the 3 XLM reserve/);
+  });
+
+  test("sender account missing", async () => {
+    const chain = new FakeChain();
+    const r = await run(chain, { recipient: chain.addAccount(), from: g() });
+    assert.deepEqual(codesOf(r), ["SENDER_NOT_FOUND"]);
+  });
+
+  test("muxed sender is checked through its base account", async () => {
+    const chain = new FakeChain();
+    const base = chain.addAccount(g(), { balance: 1_0000000n });
+    const r = await run(chain, { recipient: chain.addAccount(), from: muxed(base), amount: "5" });
+    assert.deepEqual(codesOf(r), ["SENDER_INSUFFICIENT_XLM"]);
+  });
+
+  test("classic asset: sender without a trustline", async () => {
+    const chain = new FakeChain();
+    const usdc = issuerWith(chain);
+    const to = chain.addAccount();
+    chain.addTrustline(to, usdc);
+    const r = await run(chain, { recipient: to, asset: usdc.toString(), from: chain.addAccount() });
+    assert.deepEqual(codesOf(r), ["SENDER_NO_TRUSTLINE"]);
+  });
+
+  test("classic asset: sender trustline not authorized", async () => {
+    const chain = new FakeChain();
+    const usdc = issuerWith(chain, { authRequired: true });
+    const to = chain.addAccount();
+    chain.addTrustline(to, usdc);
+    const from = chain.addAccount();
+    chain.addTrustline(from, usdc, { balance: 50_0000000n, authorized: false });
+    const r = await run(chain, { recipient: to, asset: usdc.toString(), from });
+    assert.deepEqual(codesOf(r), ["SENDER_TRUSTLINE_NOT_AUTHORIZED"]);
+  });
+
+  test("classic asset: balance in sell offers is not available", async () => {
+    const chain = new FakeChain();
+    const usdc = issuerWith(chain);
+    const to = chain.addAccount();
+    chain.addTrustline(to, usdc);
+    const from = chain.addAccount();
+    chain.addTrustline(from, usdc, { balance: 20_0000000n, sellingLiabilities: 15_0000000n });
+    const r = await run(chain, { recipient: to, asset: usdc.toString(), from, amount: "10" });
+    assert.deepEqual(codesOf(r), ["SENDER_INSUFFICIENT_BALANCE"]);
+    assert.match(r.issues[0].message, /5 USDC available/);
+  });
+
+  test("classic asset: sender with no XLM above reserve cannot pay the fee", async () => {
+    const chain = new FakeChain();
+    const usdc = issuerWith(chain);
+    const to = chain.addAccount();
+    chain.addTrustline(to, usdc);
+    const from = chain.addAccount(g(), { balance: 1_5000000n, numSubEntries: 1 });
+    chain.addTrustline(from, usdc, { balance: 50_0000000n });
+    const r = await run(chain, { recipient: to, asset: usdc.toString(), from });
+    assert.deepEqual(codesOf(r), ["SENDER_CANNOT_PAY_FEE"]);
+  });
+
+  test("the issuer can always send its own asset", async () => {
+    const chain = new FakeChain();
+    const usdc = issuerWith(chain);
+    const to = chain.addAccount();
+    chain.addTrustline(to, usdc);
+    const r = await run(chain, { recipient: to, asset: usdc.toString(), from: usdc.getIssuer(), amount: "1000000" });
+    assert.equal(r.status, "READY");
+  });
+});
+
+describe("federation addresses", () => {
+  test("resolves to the account and runs the normal checks", async () => {
+    const chain = new FakeChain();
+    const acc = chain.addAccount();
+    chain.federation.set("alice*example.com", { accountId: acc });
+    const r = await run(chain, { recipient: "alice*example.com" });
+    assert.equal(r.status, "READY");
+    assert.equal(r.recipient?.address, acc);
+    assert.deepEqual(r.federation, { address: "alice*example.com", accountId: acc });
+    assert.deepEqual(codesOf(r), ["FEDERATION_RESOLVED"]);
+  });
+
+  test("memo from the federation server is a warning", async () => {
+    const chain = new FakeChain();
+    const acc = chain.addAccount();
+    chain.federation.set("bob*exchange.example", { accountId: acc, memoType: "id", memo: "123456" });
+    const r = await run(chain, { recipient: "bob*exchange.example" });
+    assert.equal(r.status, "WARNING");
+    assert.match(r.issues[0].action!, /memo 123456/);
+  });
+
+  test("unknown address", async () => {
+    const r = await run(new FakeChain(), { recipient: "nobody*example.com" });
+    assert.deepEqual(codesOf(r), ["FEDERATION_NOT_FOUND"]);
+  });
+
+  test("resolved account still gets trustline checks", async () => {
+    const chain = new FakeChain();
+    const usdc = issuerWith(chain);
+    chain.federation.set("carol*example.com", { accountId: chain.addAccount() });
+    const r = await run(chain, { recipient: "carol*example.com", asset: usdc.toString() });
+    assert.deepEqual(codesOf(r), ["FEDERATION_RESOLVED", "TRUSTLINE_MISSING"]);
+  });
+});
+
+describe("archived state", () => {
+  test("archived recipient contract", async () => {
+    const chain = new FakeChain();
+    chain.deploySac(Asset.native());
+    const to = chain.addContract();
+    chain.contracts.set(to, { kind: "wasm", archived: true });
+    const r = await run(chain, { recipient: to });
+    assert.equal(r.status, "WARNING");
+    assert.ok(codesOf(r).includes("CONTRACT_ARCHIVED"));
+  });
+
+  test("archived token contract", async () => {
+    const chain = new FakeChain();
+    const token = chain.addContract(c(), "wasm", sep41());
+    chain.contracts.set(token, { kind: "wasm", archived: true });
+    const r = await run(chain, { recipient: chain.addAccount(), asset: token, from: g() });
+    assert.ok(codesOf(r).includes("TOKEN_ARCHIVED"));
+    assert.equal(r.status, "WARNING");
+  });
+
+  test("archived contract balance for a classic asset", async () => {
+    const chain = new FakeChain();
+    const usdc = issuerWith(chain);
+    const sac = chain.deploySac(usdc);
+    const to = chain.addContract();
+    chain.sacBalances.set(`${sac}/${to}`, { amount: 5n, authorized: true, archived: true });
+    const r = await run(chain, { recipient: to, asset: usdc.toString() });
+    assert.ok(codesOf(r).includes("BALANCE_ARCHIVED"));
+  });
 });

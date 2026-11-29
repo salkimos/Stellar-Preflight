@@ -1,0 +1,30 @@
+{
+  "name": "Sender XLM locked in an open offer",
+  "input": {
+    "network": "testnet",
+    "recipient": "GDY3MQ6C23QGHJ6NRYQ4RNMMMMPOQPM7WDGOJ74ZEYX6445WJZEW5NHM",
+    "asset": "XLM",
+    "amount": "5",
+    "from": "GDZOZCJKYDZOXWAAEKUZPFXZFYPWVV55U7QUE7QIM62AJFTAMWX77GGD"
+  },
+  "result": {
+    "status": "BLOCKED",
+    "recipient": {
+      "kind": "account",
+      "address": "GDY3MQ6C23QGHJ6NRYQ4RNMMMMPOQPM7WDGOJ74ZEYX6445WJZEW5NHM"
+    },
+    "asset": {
+      "kind": "native",
+      "label": "XLM",
+      "decimals": 7
+    },
+    "issues": [
+      {
+        "code": "SENDER_INSUFFICIENT_XLM",
+        "severity": "blocking",
+        "message": "Sender can spend at most 2.99996 XLM after the 2 XLM reserve and fee, less than 5.",
+        "action": "Send a smaller amount. The reserve grows with each trustline, offer and signer on the account."
+      }
+    ]
+  }
+}

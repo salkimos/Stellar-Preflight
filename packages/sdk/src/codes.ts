@@ -31,6 +31,22 @@ export const codes = {
     message: "Sender is not a valid G or C address.",
   },
 
+  // federation (SEP-2)
+  FEDERATION_NOT_FOUND: {
+    severity: "blocking",
+    message: "Federation address {address} could not be resolved.",
+    action: "Check the address. The domain must publish a stellar.toml with a FEDERATION_SERVER.",
+  },
+  FEDERATION_RESOLVED: {
+    severity: "info",
+    message: "{address} resolves to {account}.",
+  },
+  FEDERATION_MEMO: {
+    severity: "warning",
+    message: "{address} resolves to an account that needs memo {memo} ({memoType}).",
+    action: "Attach memo {memo} to the payment, or the funds may not be credited.",
+  },
+
   // recipient account
   MUXED_RECIPIENT: {
     severity: "info",
@@ -152,6 +168,53 @@ export const codes = {
   CUSTOM_TOKEN_LOGIC: {
     severity: "info",
     message: "Custom token: the transfer simulated cleanly, but the contract can run its own rules at submit time.",
+  },
+
+  // sender
+  SENDER_NOT_FOUND: {
+    severity: "blocking",
+    message: "Sender account {account} does not exist on this network.",
+  },
+  SENDER_INSUFFICIENT_XLM: {
+    severity: "blocking",
+    message: "Sender can spend at most {spendable} XLM after the {reserve} XLM reserve and fee, less than {amount}.",
+    action: "Send a smaller amount. The reserve grows with each trustline, offer and signer on the account.",
+  },
+  SENDER_CANNOT_PAY_FEE: {
+    severity: "blocking",
+    message: "Sender has {spendable} XLM above its reserve, not enough for the transaction fee.",
+    action: "Add XLM to the sending account.",
+  },
+  SENDER_NO_TRUSTLINE: {
+    severity: "blocking",
+    message: "Sender has no trustline for {code}.",
+  },
+  SENDER_TRUSTLINE_NOT_AUTHORIZED: {
+    severity: "blocking",
+    message: "Sender's {code} trustline is not authorized by the issuer, so it cannot send.",
+    action: "The issuer must authorize the sender's trustline.",
+  },
+  SENDER_INSUFFICIENT_BALANCE: {
+    severity: "blocking",
+    message: "Sender has {available} {code} available, less than {amount}.",
+    action: "Send a smaller amount. Balance locked in open sell offers is not available.",
+  },
+
+  // archived state
+  CONTRACT_ARCHIVED: {
+    severity: "warning",
+    message: "Recipient contract {contract} is archived.",
+    action: "It must be restored before it can be used. Simulating the transaction adds the restore; expect a higher fee.",
+  },
+  TOKEN_ARCHIVED: {
+    severity: "warning",
+    message: "Token contract {contract} is archived.",
+    action: "It must be restored before the transfer. Simulating the transaction adds the restore; expect a higher fee.",
+  },
+  BALANCE_ARCHIVED: {
+    severity: "warning",
+    message: "Recipient's {code} contract balance is archived.",
+    action: "It will be restored as part of the transfer when the transaction is simulated; expect a higher fee.",
   },
 
   // simulation

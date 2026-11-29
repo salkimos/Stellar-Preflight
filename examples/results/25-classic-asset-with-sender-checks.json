@@ -1,0 +1,24 @@
+{
+  "name": "Classic asset with sender checks",
+  "input": {
+    "network": "testnet",
+    "recipient": "GDY3MQ6C23QGHJ6NRYQ4RNMMMMPOQPM7WDGOJ74ZEYX6445WJZEW5NHM",
+    "asset": "CASH:GAFMOOG7VYXNIQ4MQQPBPBQBZXLGMOMIYVFHPH6GZHUI2NP2FTSTXY6O",
+    "amount": "10",
+    "from": "GDJZSMSCKFW36J44BRROU7WM4SPRPLLOLIUH53VE42G2C572WKQG66TC"
+  },
+  "result": {
+    "status": "READY",
+    "route": "payment",
+    "recipient": {
+      "kind": "account",
+      "address": "GDY3MQ6C23QGHJ6NRYQ4RNMMMMPOQPM7WDGOJ74ZEYX6445WJZEW5NHM"
+    },
+    "asset": {
+      "kind": "classic",
+      "label": "CASH:GAFMOOG7VYXNIQ4MQQPBPBQBZXLGMOMIYVFHPH6GZHUI2NP2FTSTXY6O",
+      "decimals": 7
+    },
+    "issues": []
+  }
+}

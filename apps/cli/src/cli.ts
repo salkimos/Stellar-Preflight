@@ -5,10 +5,10 @@ import { format } from "./format.ts";
 
 const USAGE = `usage: stellar-preflight --to <address> --asset <asset> --amount <n> [options]
 
-  --to        recipient: G..., M... or C...
+  --to        recipient: G..., M..., C... or name*domain
   --asset     XLM, CODE:ISSUER, or a token contract id (C...)
   --amount    decimal amount, e.g. 10 or 0.5
-  --from      sender address; enables transfer simulation for contract routes
+  --from      sender address; enables sender checks and transfer simulation
   --network   testnet (default) or mainnet
   --rpc       RPC url (required for mainnet)
   --json      print the raw result as JSON

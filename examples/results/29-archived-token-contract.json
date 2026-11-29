@@ -1,0 +1,42 @@
+{
+  "name": "Archived token contract",
+  "input": {
+    "network": "testnet",
+    "recipient": "GA75IHPENTDYOKFBGDCAR5OYQZVZ24XSOU57R3LI45PRMKN2YU7ASXEC",
+    "asset": "CCXLHCYTH2MMJD6TUZV4VWPIMW5GURSGWNEVOCCWFGTSHFFNGNQICZ44",
+    "amount": "10"
+  },
+  "result": {
+    "status": "WARNING",
+    "route": "contract_transfer",
+    "recipient": {
+      "kind": "account",
+      "address": "GA75IHPENTDYOKFBGDCAR5OYQZVZ24XSOU57R3LI45PRMKN2YU7ASXEC"
+    },
+    "asset": {
+      "kind": "sac",
+      "label": "GATED:GB3UAROVKOFNCXBYH4LN3DBA7C2J7A3YRK2GAGLREH37L7X5MA7LINAO",
+      "decimals": 7,
+      "contractId": "CCXLHCYTH2MMJD6TUZV4VWPIMW5GURSGWNEVOCCWFGTSHFFNGNQICZ44"
+    },
+    "issues": [
+      {
+        "code": "TOKEN_ARCHIVED",
+        "severity": "warning",
+        "message": "Token contract CCXLHCYTH2MMJD6TUZV4VWPIMW5GURSGWNEVOCCWFGTSHFFNGNQICZ44 is archived.",
+        "action": "It must be restored before the transfer. Simulating the transaction adds the restore; expect a higher fee."
+      },
+      {
+        "code": "ASSET_AUTH_REVOCABLE",
+        "severity": "info",
+        "message": "Issuer can revoke authorization for this asset."
+      },
+      {
+        "code": "TRANSFER_NOT_SIMULATED",
+        "severity": "info",
+        "message": "Transfer was not simulated because no sender was given.",
+        "action": "Pass a sender to also check balance and authorization on the sending side."
+      }
+    ]
+  }
+}

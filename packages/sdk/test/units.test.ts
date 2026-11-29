@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { toUnits, fromUnits } from "../src/amount.ts";
 import { parseAsset } from "../src/asset.ts";
-import { simReason } from "../src/preflight.ts";
+import { simReason, isFederationAddress } from "../src/preflight.ts";
 
 test("toUnits", () => {
   assert.equal(toUnits("1", 7), 10_000_000n);
@@ -28,4 +28,12 @@ test("parseAsset", () => {
 test("simReason", () => {
   assert.equal(simReason('HostError: x\n 0: [Diagnostic Event] data:["account entry is missing", G..]'), "account entry is missing");
   assert.equal(simReason("HostError: Error(Storage, MissingValue)\nmore"), "HostError: Error(Storage, MissingValue)");
+});
+
+test("isFederationAddress", () => {
+  assert.equal(isFederationAddress("alice*example.com"), true);
+  assert.equal(isFederationAddress("first.last@mail.com*example.com"), true);
+  assert.equal(isFederationAddress("alice*localhost"), false);
+  assert.equal(isFederationAddress("*example.com"), false);
+  assert.equal(isFederationAddress("GABC"), false);
 });

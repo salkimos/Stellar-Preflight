@@ -25,6 +25,12 @@
         "message": "Issuer can revoke authorization for this asset."
       },
       {
+        "code": "TOKEN_ARCHIVED",
+        "severity": "warning",
+        "message": "Token contract CCXLHCYTH2MMJD6TUZV4VWPIMW5GURSGWNEVOCCWFGTSHFFNGNQICZ44 is archived.",
+        "action": "It must be restored before the transfer. Simulating the transaction adds the restore; expect a higher fee."
+      },
+      {
         "code": "CONTRACT_NEEDS_SAC_TRANSFER",
         "severity": "info",
         "message": "Contracts cannot receive classic payment operations. Send through the asset's contract (SAC) with transfer()."

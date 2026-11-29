@@ -30,9 +30,12 @@ Preflight is read-only. It never signs, submits, or creates anything.
 | `C...` contract | XLM / classic | contract exists; asset's Stellar Asset Contract (SAC) is deployed; contract balance authorized when the issuer requires auth |
 | any | SAC contract id | resolves the SAC to its classic asset and runs the checks above |
 | any | SEP-41 token id | contract exists and implements decimals, symbol, balance; amount fits the token's decimals; transfer simulated |
+| \`name*domain\` | any | resolves the federation address (SEP-2) to an account and memo, then runs the checks above |
+| sender (\`--from\`) | XLM / classic | account exists; spendable XLM after reserve, sell offers and fee; trustline exists and is authorized; asset balance not locked in offers |
+| \`C...\` / token | any | contract instance or contract balance archived (TTL expired) and needs a restore |
 
-When a sender is given (`--from` / `from`), contract transfers are simulated on
-the network. That catches sender-side problems (balance, authorization) and
+When a sender is given (`--from` / `from`), preflight checks the sender's
+account from the ledger and simulates contract transfers on the network. That catches sender-side problems (balance, authorization) and
 custom token rules that cannot be read any other way. Contract error codes are
 translated to names using the token's own contract spec.
 
@@ -126,35 +129,50 @@ that can freeze addresses. The addresses are in
 [examples/testnet.json](examples/testnet.json) and every result is saved in
 [examples/results](examples/results).
 
-| # | Scenario | Result | Main issue |
-|---|---|---|---|
-| 1 | XLM to an active account | `READY` |  | 
-| 2 | XLM to an inactive account | `WARNING` | `ACCOUNT_NOT_FOUND_CREATE` | 
-| 3 | XLM below the account-creation minimum | `BLOCKED` | `ACCOUNT_NOT_FOUND_LOW_AMOUNT` | 
-| 4 | Muxed address | `READY` | `MUXED_RECIPIENT` | 
-| 5 | Memo required (SEP-29) | `WARNING` | `MEMO_REQUIRED` | 
-| 6 | Classic asset with a trustline | `READY` |  | 
-| 7 | Classic asset, no trustline | `BLOCKED` | `TRUSTLINE_MISSING` | 
-| 8 | Classic asset, unauthorized trustline | `BLOCKED` | `TRUSTLINE_NOT_AUTHORIZED` | 
-| 9 | Classic asset, authorized trustline | `READY` | `ASSET_AUTH_REVOCABLE` | 
-| 10 | Classic asset, trustline limit too low | `BLOCKED` | `TRUSTLINE_LIMIT_EXCEEDED` | 
-| 11 | Classic asset to an inactive account | `BLOCKED` | `ACCOUNT_NOT_FOUND` | 
-| 12 | XLM to a contract | `READY` |  | 
-| 13 | Classic asset to a contract | `READY` |  | 
-| 14 | Auth-required asset to a contract | `BLOCKED` | `CONTRACT_BALANCE_NEEDS_AUTH` | 
-| 15 | SAC transfer to an account | `READY` |  | 
-| 16 | SAC transfer, no trustline | `BLOCKED` | `TRUSTLINE_MISSING` | 
-| 17 | SAC transfer, sender short of funds | `BLOCKED` | `TRANSFER_SIMULATION_FAILED` | 
-| 18 | SEP-41 token, simulated | `READY` | `CUSTOM_TOKEN_LOGIC` | 
-| 19 | SEP-41 token, not simulated | `WARNING` | `SEP41_NOT_SIMULATED` | 
-| 20 | SEP-41 token, recipient frozen by the token | `BLOCKED` | `TRANSFER_SIMULATION_FAILED` | 
-| 21 | SEP-41 token to a contract | `READY` | `CUSTOM_TOKEN_LOGIC` | 
+| # | Scenario | Network | Result | Main issue |
+|---|---|---|---|---|
+| 1 | [XLM to an active account](examples/results/01-xlm-to-an-active-account.json) | testnet | `READY` |  |
+| 2 | [XLM to an inactive account](examples/results/02-xlm-to-an-inactive-account.json) | testnet | `WARNING` | `ACCOUNT_NOT_FOUND_CREATE` |
+| 3 | [XLM below the account-creation minimum](examples/results/03-xlm-below-the-account-creation-minimum.json) | testnet | `BLOCKED` | `ACCOUNT_NOT_FOUND_LOW_AMOUNT` |
+| 4 | [Muxed address](examples/results/04-muxed-address.json) | testnet | `READY` | `MUXED_RECIPIENT` |
+| 5 | [Memo required (SEP-29)](examples/results/05-memo-required-sep-29.json) | testnet | `WARNING` | `MEMO_REQUIRED` |
+| 6 | [Classic asset with a trustline](examples/results/06-classic-asset-with-a-trustline.json) | testnet | `READY` |  |
+| 7 | [Classic asset, no trustline](examples/results/07-classic-asset-no-trustline.json) | testnet | `BLOCKED` | `TRUSTLINE_MISSING` |
+| 8 | [Classic asset, unauthorized trustline](examples/results/08-classic-asset-unauthorized-trustline.json) | testnet | `BLOCKED` | `TRUSTLINE_NOT_AUTHORIZED` |
+| 9 | [Classic asset, authorized trustline](examples/results/09-classic-asset-authorized-trustline.json) | testnet | `READY` |  |
+| 10 | [Classic asset, trustline limit too low](examples/results/10-classic-asset-trustline-limit-too-low.json) | testnet | `BLOCKED` | `TRUSTLINE_LIMIT_EXCEEDED` |
+| 11 | [Classic asset to an inactive account](examples/results/11-classic-asset-to-an-inactive-account.json) | testnet | `BLOCKED` | `ACCOUNT_NOT_FOUND` |
+| 12 | [XLM to a contract](examples/results/12-xlm-to-a-contract.json) | testnet | `READY` |  |
+| 13 | [Classic asset to a contract](examples/results/13-classic-asset-to-a-contract.json) | testnet | `READY` |  |
+| 14 | [Auth-required asset to a contract](examples/results/14-auth-required-asset-to-a-contract.json) | testnet | `BLOCKED` | `TOKEN_ARCHIVED` |
+| 15 | [SAC transfer to an account](examples/results/15-sac-transfer-to-an-account.json) | testnet | `READY` |  |
+| 16 | [SAC transfer, no trustline](examples/results/16-sac-transfer-no-trustline.json) | testnet | `BLOCKED` | `TRUSTLINE_MISSING` |
+| 17 | [SAC transfer, sender short of funds](examples/results/17-sac-transfer-sender-short-of-funds.json) | testnet | `BLOCKED` | `SENDER_INSUFFICIENT_BALANCE` |
+| 18 | [SEP-41 token, simulated](examples/results/18-sep-41-token-simulated.json) | testnet | `READY` | `CUSTOM_TOKEN_LOGIC` |
+| 19 | [SEP-41 token, not simulated](examples/results/19-sep-41-token-not-simulated.json) | testnet | `WARNING` | `SEP41_NOT_SIMULATED` |
+| 20 | [SEP-41 token, recipient frozen by the token](examples/results/20-sep-41-token-recipient-frozen-by-the-token.json) | testnet | `BLOCKED` | `TRANSFER_SIMULATION_FAILED` |
+| 21 | [SEP-41 token to a contract](examples/results/21-sep-41-token-to-a-contract.json) | testnet | `READY` | `CUSTOM_TOKEN_LOGIC` |
+| 22 | [Sender can cover amount, reserve and fee](examples/results/22-sender-can-cover-amount-reserve-and-fee.json) | testnet | `READY` |  |
+| 23 | [Sender short of XLM after its reserve](examples/results/23-sender-short-of-xlm-after-its-reserve.json) | testnet | `BLOCKED` | `SENDER_INSUFFICIENT_XLM` |
+| 24 | [Sender XLM locked in an open offer](examples/results/24-sender-xlm-locked-in-an-open-offer.json) | testnet | `BLOCKED` | `SENDER_INSUFFICIENT_XLM` |
+| 25 | [Classic asset with sender checks](examples/results/25-classic-asset-with-sender-checks.json) | testnet | `READY` |  |
+| 26 | [Sender without a trustline](examples/results/26-sender-without-a-trustline.json) | testnet | `BLOCKED` | `SENDER_NO_TRUSTLINE` |
+| 27 | [Sender short of the asset](examples/results/27-sender-short-of-the-asset.json) | testnet | `BLOCKED` | `SENDER_INSUFFICIENT_BALANCE` |
+| 28 | [Sender trustline not authorized](examples/results/28-sender-trustline-not-authorized.json) | testnet | `BLOCKED` | `SENDER_TRUSTLINE_NOT_AUTHORIZED` |
+| 29 | [Archived token contract](examples/results/29-archived-token-contract.json) | testnet | `WARNING` | `TOKEN_ARCHIVED` |
+| 30 | [Federation address (mainnet)](examples/results/30-federation-address-mainnet.json) | mainnet | `READY` | `FEDERATION_RESOLVED` |
 
 ```sh
 pnpm test:live      # runs all of these against testnet
 pnpm seed           # rebuild them after a testnet reset
 pnpm examples       # refresh examples/results
+node scripts/seed-testnet-sender.ts   # add the sender-side scenarios
+node scripts/maintain-testnet.ts      # restore the example contracts when their TTL runs out
 ```
+
+The GATED asset's contract is left archived on purpose, as the live example for
+archived-state detection. The federation example runs on mainnet against
+`lobstr*lobstr.co`, using a public RPC (`https://mainnet.sorobanrpc.com`).
 
 ## Tests
 

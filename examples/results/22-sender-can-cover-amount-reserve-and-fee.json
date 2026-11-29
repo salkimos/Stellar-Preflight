@@ -1,0 +1,24 @@
+{
+  "name": "Sender can cover amount, reserve and fee",
+  "input": {
+    "network": "testnet",
+    "recipient": "GDY3MQ6C23QGHJ6NRYQ4RNMMMMPOQPM7WDGOJ74ZEYX6445WJZEW5NHM",
+    "asset": "XLM",
+    "amount": "10",
+    "from": "GDJZSMSCKFW36J44BRROU7WM4SPRPLLOLIUH53VE42G2C572WKQG66TC"
+  },
+  "result": {
+    "status": "READY",
+    "route": "payment",
+    "recipient": {
+      "kind": "account",
+      "address": "GDY3MQ6C23QGHJ6NRYQ4RNMMMMPOQPM7WDGOJ74ZEYX6445WJZEW5NHM"
+    },
+    "asset": {
+      "kind": "native",
+      "label": "XLM",
+      "decimals": 7
+    },
+    "issues": []
+  }
+}

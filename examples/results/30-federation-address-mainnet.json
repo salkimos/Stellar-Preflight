@@ -1,0 +1,33 @@
+{
+  "name": "Federation address (mainnet)",
+  "input": {
+    "network": "mainnet",
+    "recipient": "lobstr*lobstr.co",
+    "asset": "XLM",
+    "amount": "10"
+  },
+  "result": {
+    "status": "READY",
+    "route": "payment",
+    "recipient": {
+      "kind": "account",
+      "address": "GARSCEEOGZ4MGOTZLQHOKJGOPK455N6SHD7SAEFFHIJDAV445GFWJGHD"
+    },
+    "federation": {
+      "address": "lobstr*lobstr.co",
+      "accountId": "GARSCEEOGZ4MGOTZLQHOKJGOPK455N6SHD7SAEFFHIJDAV445GFWJGHD"
+    },
+    "asset": {
+      "kind": "native",
+      "label": "XLM",
+      "decimals": 7
+    },
+    "issues": [
+      {
+        "code": "FEDERATION_RESOLVED",
+        "severity": "info",
+        "message": "lobstr*lobstr.co resolves to GARSCEEOGZ4MGOTZLQHOKJGOPK455N6SHD7SAEFFHIJDAV445GFWJGHD."
+      }
+    ]
+  }
+}

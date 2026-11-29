@@ -1,0 +1,30 @@
+{
+  "name": "Sender short of XLM after its reserve",
+  "input": {
+    "network": "testnet",
+    "recipient": "GDY3MQ6C23QGHJ6NRYQ4RNMMMMPOQPM7WDGOJ74ZEYX6445WJZEW5NHM",
+    "asset": "XLM",
+    "amount": "5",
+    "from": "GCL3NWRSPTRE22PI2IDP4XZB3WQXBPNTN3CVULAW3DRH4H6LXIBKUQJN"
+  },
+  "result": {
+    "status": "BLOCKED",
+    "recipient": {
+      "kind": "account",
+      "address": "GDY3MQ6C23QGHJ6NRYQ4RNMMMMPOQPM7WDGOJ74ZEYX6445WJZEW5NHM"
+    },
+    "asset": {
+      "kind": "native",
+      "label": "XLM",
+      "decimals": 7
+    },
+    "issues": [
+      {
+        "code": "SENDER_INSUFFICIENT_XLM",
+        "severity": "blocking",
+        "message": "Sender can spend at most 1.99999 XLM after the 1 XLM reserve and fee, less than 5.",
+        "action": "Send a smaller amount. The reserve grows with each trustline, offer and signer on the account."
+      }
+    ]
+  }
+}

@@ -1,12 +1,12 @@
 // Builds one real testnet account or contract per preflight scenario and
 // writes their public addresses to examples/testnet.json.
 //
-//   node scripts/seed-testnet.ts
+//   node scripts/seed-testnet.ts --force
 //
 // Keys are generated fresh on every run and never saved. Testnet resets
 // periodically; re-run this script when that happens.
 
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import {
   rpc, Keypair, Asset, Operation, TransactionBuilder, Networks, BASE_FEE,
   Address, Account, MuxedAccount, nativeToScVal, scValToNative, AuthRequiredFlag, AuthRevocableFlag,
@@ -39,6 +39,12 @@ async function submit(source: Keypair, ops: ReturnType<typeof Operation.payment>
 const step = (msg: string) => console.log(`- ${msg}`);
 
 async function main() {
+  const outFile = new URL("../examples/testnet.json", import.meta.url);
+  if (existsSync(outFile) && !process.argv.includes("--force")) {
+    console.error("examples/testnet.json exists. Pass --force to replace every address in it.");
+    process.exit(1);
+  }
+
   const issuer = Keypair.random();
   const gatedIssuer = Keypair.random();
   const sender = Keypair.random();

@@ -14,6 +14,9 @@ Status is decided by the most severe issue: any `blocking` issue means
 | `INVALID_ASSET` | blocking | Asset is not recognised. | Use "XLM", "CODE:ISSUER" for a classic asset, or a token contract id (C...). |
 | `INVALID_AMOUNT` | blocking | Amount must be a positive number with at most {decimals} decimal places. |  |
 | `INVALID_SENDER` | blocking | Sender is not a valid G or C address. |  |
+| `FEDERATION_NOT_FOUND` | blocking | Federation address {address} could not be resolved. | Check the address. The domain must publish a stellar.toml with a FEDERATION_SERVER. |
+| `FEDERATION_RESOLVED` | info | {address} resolves to {account}. |  |
+| `FEDERATION_MEMO` | warning | {address} resolves to an account that needs memo {memo} ({memoType}). | Attach memo {memo} to the payment, or the funds may not be credited. |
 | `MUXED_RECIPIENT` | info | Muxed address. Funds go to {base} with id {id}. |  |
 | `ACCOUNT_NOT_FOUND` | blocking | Recipient account {account} does not exist on this network. | The recipient must create and fund the account, then add a trustline, before receiving this asset. |
 | `ACCOUNT_NOT_FOUND_MUXED` | blocking | Base account {account} behind this muxed address does not exist. | Accounts cannot be created through a muxed address. Fund the G address with createAccount first. |
@@ -39,6 +42,15 @@ Status is decided by the most severe issue: any `blocking` issue means
 | `TOKEN_HOLDER_NO_ACCOUNT` | warning | Recipient account {account} does not exist. It can hold this token but cannot move it until the account is funded. |  |
 | `MUXED_CUSTOM_TOKEN` | warning | Custom tokens may not support muxed ids. The token is credited to the base account and the id may be lost. | Confirm with the recipient whether the id matters. |
 | `CUSTOM_TOKEN_LOGIC` | info | Custom token: the transfer simulated cleanly, but the contract can run its own rules at submit time. |  |
+| `SENDER_NOT_FOUND` | blocking | Sender account {account} does not exist on this network. |  |
+| `SENDER_INSUFFICIENT_XLM` | blocking | Sender can spend at most {spendable} XLM after the {reserve} XLM reserve and fee, less than {amount}. | Send a smaller amount. The reserve grows with each trustline, offer and signer on the account. |
+| `SENDER_CANNOT_PAY_FEE` | blocking | Sender has {spendable} XLM above its reserve, not enough for the transaction fee. | Add XLM to the sending account. |
+| `SENDER_NO_TRUSTLINE` | blocking | Sender has no trustline for {code}. |  |
+| `SENDER_TRUSTLINE_NOT_AUTHORIZED` | blocking | Sender's {code} trustline is not authorized by the issuer, so it cannot send. | The issuer must authorize the sender's trustline. |
+| `SENDER_INSUFFICIENT_BALANCE` | blocking | Sender has {available} {code} available, less than {amount}. | Send a smaller amount. Balance locked in open sell offers is not available. |
+| `CONTRACT_ARCHIVED` | warning | Recipient contract {contract} is archived. | It must be restored before it can be used. Simulating the transaction adds the restore; expect a higher fee. |
+| `TOKEN_ARCHIVED` | warning | Token contract {contract} is archived. | It must be restored before the transfer. Simulating the transaction adds the restore; expect a higher fee. |
+| `BALANCE_ARCHIVED` | warning | Recipient's {code} contract balance is archived. | It will be restored as part of the transfer when the transaction is simulated; expect a higher fee. |
 | `TRANSFER_NOT_SIMULATED` | info | Transfer was not simulated because no sender was given. | Pass a sender to also check balance and authorization on the sending side. |
 | `SEP41_NOT_SIMULATED` | warning | Custom token transfer was not simulated, so its own rules were not checked. | Pass a sender to simulate the transfer. |
 | `TRANSFER_SIMULATION_FAILED` | blocking | Transfer simulation failed: {reason} | Fix the cause above. Sender-side problems (balance, auth) also show up here. |

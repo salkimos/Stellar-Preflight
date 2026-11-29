@@ -1,0 +1,35 @@
+{
+  "name": "Sender trustline not authorized",
+  "input": {
+    "network": "testnet",
+    "recipient": "GDY3MQ6C23QGHJ6NRYQ4RNMMMMPOQPM7WDGOJ74ZEYX6445WJZEW5NHM",
+    "asset": "GUARD:GCPTCDJJVXKBGOXWK3YO7P3W2LQYSBT462OERDO4LESEITJBHKRG5YVZ",
+    "amount": "10",
+    "from": "GBGVQBVOGKXCDGQJLAHIZHSVAZ3RHIWWAY4EFKDYFA2XY3YEDEEIGZ73"
+  },
+  "result": {
+    "status": "BLOCKED",
+    "recipient": {
+      "kind": "account",
+      "address": "GDY3MQ6C23QGHJ6NRYQ4RNMMMMPOQPM7WDGOJ74ZEYX6445WJZEW5NHM"
+    },
+    "asset": {
+      "kind": "classic",
+      "label": "GUARD:GCPTCDJJVXKBGOXWK3YO7P3W2LQYSBT462OERDO4LESEITJBHKRG5YVZ",
+      "decimals": 7
+    },
+    "issues": [
+      {
+        "code": "ASSET_AUTH_REVOCABLE",
+        "severity": "info",
+        "message": "Issuer can revoke authorization for this asset."
+      },
+      {
+        "code": "SENDER_TRUSTLINE_NOT_AUTHORIZED",
+        "severity": "blocking",
+        "message": "Sender's GUARD trustline is not authorized by the issuer, so it cannot send.",
+        "action": "The issuer must authorize the sender's trustline."
+      }
+    ]
+  }
+}
