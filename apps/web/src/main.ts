@@ -1,4 +1,5 @@
 import { preflight, preflightBatch, parsePaymentsCsv, batchToCsv, type PreflightInput, type PreflightResult, type BatchResult } from "stellar-preflight";
+import { connect, disconnect } from "./wallet.ts";
 import sampleCsv from "../../../examples/payouts-testnet.csv?raw";
 import fixtures from "../../../examples/testnet.json" with { type: "json" };
 
@@ -229,5 +230,31 @@ batchRun.addEventListener("click", async () => {
   } finally {
     batchRun.disabled = false;
     batchBusy.hidden = true;
+  }
+});
+
+// ---- wallet ----
+
+const connectBtn = $<HTMLButtonElement>("connect");
+let connected = "";
+connectBtn.addEventListener("click", async () => {
+  if (connected) {
+    await disconnect();
+    connected = "";
+    field("from").value = "";
+    connectBtn.textContent = "connect wallet";
+    return;
+  }
+  connectBtn.disabled = true;
+  try {
+    connected = await connect(network.value as "testnet" | "mainnet");
+    field("from").value = connected;
+    connectBtn.textContent = "disconnect";
+    example.value = "";
+  } catch (e) {
+    const msg = (e as { message?: string }).message;
+    if (msg) console.warn("wallet:", msg);
+  } finally {
+    connectBtn.disabled = false;
   }
 });

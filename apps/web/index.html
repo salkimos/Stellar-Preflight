@@ -41,7 +41,10 @@
       </div>
       <div class="row">
         <label for="from">sender <span class="muted">optional</span></label>
-        <input id="from" name="from" placeholder="G... or C...  enables sender checks and simulation">
+        <div class="with-button">
+          <input id="from" name="from" placeholder="G... or C...  enables sender checks and simulation">
+          <button type="button" id="connect" class="secondary">connect wallet</button>
+        </div>
       </div>
       <div class="row" id="rpc-row" hidden>
         <label for="rpc">rpc url</label>
@@ -73,7 +76,9 @@
 
     <footer class="muted">
       Checks recipient and sender accounts, trustlines, authorization, capacity, federation addresses, archived contracts, SAC and SEP-41 tokens.
-      <a href="https://github.com/salkimos/Stellar-Preflight">source</a>
+      <a href="./send.html">example integration</a> ·
+      <a href="https://github.com/salkimos/Stellar-Preflight">source</a> ·
+      <a href="https://www.npmjs.com/package/stellar-preflight">npm</a>
     </footer>
   </main>
   <script type="module" src="./src/main.ts"></script>

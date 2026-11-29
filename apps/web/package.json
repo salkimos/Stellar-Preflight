@@ -9,7 +9,9 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "stellar-preflight": "workspace:*"
+    "@creit.tech/stellar-wallets-kit": "2.7.1",
+    "stellar-preflight": "workspace:*",
+    "@stellar/stellar-sdk": "^17.2.1"
   },
   "devDependencies": {
     "vite": "^7.3.7"

@@ -187,3 +187,7 @@ td.msg { white-space: normal; min-width: 240px; font-family: var(--sans); }
 ul.groups { list-style: none; padding: 0; margin: 0 0 16px; font: 12px var(--mono); }
 ul.groups li { padding: 2px 0; }
 .row-errors { color: var(--blocked); font: 12px var(--mono); }
+
+.with-button { display: flex; gap: 8px; min-width: 0; }
+.with-button input { flex: 1; }
+.with-button button { white-space: nowrap; padding: 8px 12px; }

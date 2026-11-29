@@ -127,7 +127,18 @@ pnpm web            # http://localhost:5178
 Pick one of the testnet examples, or enter your own values. Every check gets a
 shareable link with the inputs in the URL. The batch section takes a CSV file
 (or "Load testnet sample"), shows a results table and summary, and exports the
-results as CSV or JSON.
+results as CSV or JSON. "connect wallet" uses
+[Stellar Wallets Kit](https://stellarwalletskit.dev) (Freighter, xBull, Albedo,
+LOBSTR and others) to fill the sender, so sender checks and simulations run
+against your own account.
+
+**Example integration**
+
+[apps/web/src/send.ts](apps/web/src/send.ts) is a testnet send form, live at
+https://salkimos.github.io/Stellar-Preflight/send.html. It runs preflight with
+the connected wallet as the sender, refuses to continue on `BLOCKED`, then
+builds the transaction the result's `route` asks for (payment, createAccount,
+or a token contract `transfer`), asks the wallet to sign and submits it.
 
 Mainnet works with any Stellar RPC: pass `--rpc`, `rpcUrl`, or set
 `MAINNET_RPC_URL` for the API. Testnet uses `https://soroban-testnet.stellar.org`

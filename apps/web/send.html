@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>stellar-preflight · send example</title>
+  <meta name="description" content="Example integration: a testnet send form that refuses to submit when preflight says BLOCKED.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='3' fill='%23111'/><path d='M4 8.5l2.5 2.5L12 5.5' stroke='%23fff' stroke-width='2' fill='none'/></svg>">
+  <link rel="stylesheet" href="./src/style.css">
+</head>
+<body>
+  <main>
+    <header>
+      <h1>send example</h1>
+      <p>A minimal testnet wallet send form built on stellar-preflight. It runs a preflight with your connected wallet as the sender, and only lets you sign when the result is not <code>BLOCKED</code>. <a href="./">back to the checker</a></p>
+    </header>
+
+    <form id="send" autocomplete="off" spellcheck="false">
+      <div class="row">
+        <label>wallet</label>
+        <div class="with-button">
+          <input id="address" readonly placeholder="not connected">
+          <button type="button" id="connect" class="secondary">connect wallet</button>
+        </div>
+      </div>
+      <div class="row">
+        <label for="recipient">recipient</label>
+        <input id="recipient" required placeholder="G..., M..., C... or name*domain">
+      </div>
+      <div class="row">
+        <label for="asset">asset</label>
+        <input id="asset" required value="XLM" placeholder="XLM, CODE:ISSUER or C...">
+      </div>
+      <div class="row">
+        <label for="amount">amount</label>
+        <input id="amount" required placeholder="10" inputmode="decimal">
+      </div>
+      <div class="row">
+        <label for="memo">memo <span class="muted">optional</span></label>
+        <input id="memo" placeholder="text or id">
+      </div>
+      <div class="actions">
+        <button type="submit" id="check">Check</button>
+        <button type="button" id="submit" disabled>Sign and send</button>
+        <span id="busy" class="muted" hidden></span>
+      </div>
+    </form>
+
+    <section id="result" hidden></section>
+
+    <footer class="muted">
+      Testnet only. Source: <a href="https://github.com/salkimos/Stellar-Preflight/blob/main/apps/web/src/send.ts">apps/web/src/send.ts</a>
+    </footer>
+  </main>
+  <script type="module" src="./src/send.ts"></script>
+</body>
+</html>
